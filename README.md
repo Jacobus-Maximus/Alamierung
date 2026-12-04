@@ -2,7 +2,7 @@
 
 Simulierte Leitstellen-Alarmierung für Rettungsdienst-Übungen. **Nur für Übungszwecke.**
 
-**Live:** https://jacobus-maximus.github.io/alamierung/
+**Live:** https://jacobus-maximus.github.io/Alamierung/
 
 ## So funktioniert's
 
