@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leitstelle Alarmierung</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: Leitstellen-Eingabemaske (dunkel, große Touch-Flächen) + rot blinkende Vollbild-Alarmanzeige */
+:root{--bg:#10141a;--card:#1b222c;--field:#0e1319;--line:#2d3744;--txt:#eef2f6;--mut:#9aa7b6;--red:#d6221f;--acc:#2f81f7;--ok:#2ea043;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-left:0;padding-right:0}
+header{background:var(--red);color:#fff;font-weight:700;font-size:20px;letter-spacing:.5px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header small{display:block;font-weight:400;opacity:.85;font-size:13px}
+main{max-width:900px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid>*{min-width:0}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+select,input,textarea{width:100%;background:var(--field);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+textarea{min-height:80px;resize:vertical}
+select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible,.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cust{margin-top:6px;display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--field);color:var(--txt);border-radius:999px;padding:10px 14px;font-size:15px;cursor:pointer;user-select:none}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{min-width:0}
+button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var(--line);color:var(--txt);cursor:pointer}
+.add button{white-space:nowrap}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:14px;border:1px solid var(--line);background:var(--field)}
+.seg button.on.mit{background:var(--red);border-color:var(--red);color:#fff}
+.seg button.on.ohne{background:var(--ok);border-color:var(--ok);color:#fff}
+.bar{display:flex;gap:10px;flex-wrap:wrap}
+.bar button{flex:1;min-width:140px;padding:16px;font-weight:700}
+.send{background:var(--red)!important;color:#fff}
+.prev{background:var(--acc)!important;color:#fff}
+#linkbox{display:none;margin-top:12px;font-size:13px}
+#msg{display:none;margin-top:10px;background:#5a3b00;border:1px solid #a86b00;color:#ffd998;border-radius:10px;padding:10px 12px;font-size:14px}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+/* Alarmansicht */
+#alarm{position:fixed;inset:0;background:#b3140f;color:#fff;overflow:auto;z-index:50;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#alarm.show{display:block}
+#alarm.flash{animation:fl 1s steps(2,jump-none) infinite}
+@keyframes fl{0%{background:#b3140f}50%{background:#7d0b08}100%{background:#b3140f}}
+@media(prefers-reduced-motion:reduce){#alarm.flash{animation:none}}
+.a-wrap{max-width:900px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.a-top{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;opacity:.95;gap:10px;flex-wrap:wrap}
+.a-title{font-size:15px;letter-spacing:3px;font-weight:700;margin-top:8px}
+.a-stw{font-size:clamp(30px,6vw,52px);font-weight:800;line-height:1.1;margin:6px 0 16px;overflow-wrap:anywhere;white-space:pre-line}
+.a-row{background:rgba(0,0,0,.28);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.a-row b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.75;font-weight:600;margin-bottom:2px}
+.a-row span{font-size:22px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.a-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.a-cols>*{min-width:0}
+@media(max-width:640px){.a-cols{grid-template-columns:1fr}}
+.a-sig{display:inline-block;padding:6px 14px;border-radius:8px;font-weight:800;font-size:22px;background:#fff;color:#b3140f}
+.a-sig.ohne{color:#1c6b2c}
+.a-btns{display:flex;gap:10px;margin-top:14px}
+.a-btns button{flex:1;padding:18px;font-size:18px;font-weight:700;background:#fff;color:#8a0f0b}
+.a-btns button.sec{background:rgba(0,0,0,.35);color:#fff}
+#sndhint{display:none;background:#fff;color:#8a0f0b;border-radius:10px;padding:12px;margin-bottom:12px;font-weight:700;text-align:center}
+</style>
+
+<style>html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<header>LEITSTELLE – Alarmierung<small>Simulation · nur für Übungszwecke</small></header>
+
+<main id="ctrl">
+  <section>
+    <h2>Szenario-Vorlagen (füllt alles vor)</h2>
+    <div class="chips" id="scen"></div>
+  </section>
+
+  <section>
+    <h2>Einsatzstichwort</h2>
+    <div class="chips" id="stw"></div>
+    <div class="add"><input id="stwNew" placeholder="Eigenes Stichwort"><button data-add="stw">+ Hinzufügen</button></div>
+  </section>
+
+  <section>
+    <h2>Einsatz</h2>
+    <div class="grid" id="f_einsatz"></div>
+  </section>
+
+  <section>
+    <h2>Beteiligte Personen</h2>
+    <div class="grid">
+      <div><label for="pat">Patient</label><input id="pat" placeholder="z. B. Herr Müller, ca. 70 J."></div>
+      <div><label for="anr">Anrufer</label><input id="anr" placeholder="z. B. Ehefrau, Tel. 0151 …"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rettungsmittel</h2>
+    <div class="chips" id="fzg"></div>
+    <div class="add"><input id="fzgNew" placeholder="Eigenes Fahrzeug / Kennung"><button data-add="fzg">+ Hinzufügen</button></div>
+  </section>
+
+  <section>
+    <h2>Anfahrt</h2>
+    <div class="seg" id="sig">
+      <button class="mit" data-v="mit">Mit Sondersignal</button>
+      <button class="ohne" data-v="ohne">Ohne Sondersignal</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Besonderheiten</h2>
+    <div class="chips" id="bes"></div>
+    <div class="add"><input id="besNew" placeholder="Eigene Besonderheit"><button data-add="bes">+ Hinzufügen</button></div>
+    <div style="margin-top:12px"><label for="txt">Zusätzlicher Freitext / Meldebild</label>
+    <textarea id="txt" placeholder="z. B. Anrufer berichtet, Ehemann sei plötzlich zusammengebrochen und reagiere nicht mehr."></textarea></div>
+  </section>
+
+  <section>
+    <h2>Adresse dieser Seite</h2>
+    <label for="baseUrl">Link zu dieser Leitstelle (wird automatisch erkannt)</label>
+    <input id="baseUrl" placeholder="https://jacobus-maximus.github.io/alamierung/" inputmode="url" autocapitalize="off" autocorrect="off">
+    <div class="hint">Diese Adresse bekommen die Schüler-iPads geöffnet. Normalerweise ist sie schon richtig eingetragen – nur ändern, wenn die Seite woanders liegt.</div>
+  </section>
+
+  <section>
+    <div class="bar">
+      <button class="prev" id="btnPrev">Vorschau</button>
+      <button class="send" id="btnSend">Alarm senden</button>
+      <button id="btnReset">Zurücksetzen</button>
+    </div>
+    <div id="msg"></div>
+    <div id="linkbox"><label for="linkout">Alarm-Link: kopieren und per iMessage, AirDrop oder Mail an das andere iPad schicken.</label>
+      <textarea id="linkout" readonly></textarea>
+      <div class="bar" style="margin-top:8px"><button id="btnCopy">Link kopieren</button></div>
+    </div>
+  </section>
+</main>
+
+<div id="alarm">
+  <div class="a-wrap">
+    <div id="sndhint">Tippen, um den Alarmton zu aktivieren</div>
+    <div class="a-top"><span id="a_zeit"></span><span id="a_nr"></span></div>
+    <div class="a-title">ALARMIERUNG · RETTUNGSDIENST</div>
+    <div class="a-stw" id="a_stw"></div>
+    <div id="a_rows"></div>
+    <div class="a-btns">
+      <button class="sec" id="a_close" style="display:none">Schließen</button>
+      <button id="a_ack">Alarm quittieren</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   KONFIGURATION – hier kannst du alle Auswahllisten ändern
+   ========================================================= */
+const CONFIG = {
+  nummern: ["E-2026-04711","E-2026-04712","E-2026-04713","E-2026-04714","E-2026-04715","E-2026-04716"],
+  stichworte: [
+    "RD 1 – Sturz / leichte Verletzung","RD 1 – Allgemeinerkrankung","RD 2 – Bewusstlosigkeit","RD 2 – Atemnot",
+    "RD 2 – Brustschmerz","RD 2 – Schlaganfall","RD 2 – Krampfanfall","RD 2 – Verkehrsunfall",
+    "RD 2 – Reanimation","RD 2 – Vergiftung","RD 2 – Verbrennung","RD 2 – Geburt","RD 2 – Psychiatrischer Notfall"
+  ],
+  objekte: [
+    "Einfamilienhaus","Mehrfamilienhaus","Wohnung (Hochhaus)","Pflegeheim","Supermarkt","Schule / Kita",
+    "Arbeitsplatz / Betrieb","Öffentliche Straße","Bahnhof / ÖPNV","Sporthalle / Sportplatz","Gaststätte","Park / Freifläche"
+  ],
+  fahrzeuge: ["RTW 1/83-1","RTW 1/83-2","NEF 1/82-1","KTW 1/85-1","ITW 1/84-1","RTH Christoph 1","Feuerwehr (HLF)","Polizei"],
+  besonderheiten: [
+    "Polizei auf Anfahrt","Feuerwehr auf Anfahrt","Notarzt nachgefordert","Schlüssel beim Nachbarn / Tür wird geöffnet",
+    "Hund im Haus","Menschenmenge vor Ort","Enge Zufahrt","Aggressive Person","Sprachbarriere","Einweiser an der Straße","Kein Aufzug"
+  ],
+  szenarien: [
+    {name:"Bewusstlose Person – EFH", nr:"E-2026-04711", stw:"RD 2 – Bewusstlosigkeit", obj:"Einfamilienhaus", adr:"Musterstraße 12",
+     pat:"Herr Müller, ca. 70 J.", anr:"Ehefrau", fzg:["RTW 1/83-1","NEF 1/82-1"], sig:"mit", bes:["Schlüssel beim Nachbarn / Tür wird geöffnet"],
+     txt:"Ehemann plötzlich zusammengebrochen, reagiert nicht mehr."},
+    {name:"Sturz – Mehrfamilienhaus", nr:"E-2026-04712", stw:"RD 1 – Sturz / leichte Verletzung", obj:"Mehrfamilienhaus", adr:"Lindenweg 5, 3. OG",
+     pat:"Frau Schmidt, ca. 82 J.", anr:"Nachbarin", fzg:["RTW 1/83-2"], sig:"ohne", bes:["Kein Aufzug"],
+     txt:"Seniorin im Flur gestürzt, klagt über Schmerzen an der Hüfte."},
+    {name:"Brustschmerz – Supermarkt", nr:"E-2026-04713", stw:"RD 2 – Brustschmerz", obj:"Supermarkt", adr:"REWE, Hauptstraße 40",
+     pat:"unbekannter Mann, ca. 55 J.", anr:"Mitarbeiterin Markt", fzg:["RTW 1/83-1","NEF 1/82-1"], sig:"mit", bes:["Menschenmenge vor Ort","Einweiser an der Straße"],
+     txt:"Kunde sitzt im Kassenbereich, starke Brustschmerzen, schwitzt."},
+    {name:"Verkehrsunfall – Straße", nr:"E-2026-04714", stw:"RD 2 – Verkehrsunfall", obj:"Öffentliche Straße", adr:"Kreuzung Bahnhofstraße / Ringstraße",
+     pat:"2 Personen, Fahrer + Beifahrer", anr:"Passant", fzg:["RTW 1/83-1","RTW 1/83-2","NEF 1/82-1","Feuerwehr (HLF)","Polizei"], sig:"mit", bes:["Polizei auf Anfahrt","Feuerwehr auf Anfahrt"],
+     txt:"PKW gegen Baum, Fahrer eingeklemmt möglich."}
+  ]
+};
+
+/* ============================ Helfer ============================ */
+const $ = s => document.querySelector(s);
+const state = { stw:new Set(), fzg:new Set(), bes:new Set(), sig:"mit" };
+const combos = {};
+
+function makeCombo(key,label,opts,wrap){
+  const d=document.createElement("div");
+  const id="cb_"+key;
+  d.innerHTML=`<label for="${id}">${label}</label><select id="${id}"></select><input class="cust" id="${id}_c" placeholder="Eigene Eingabe …">`;
+  const sel=d.querySelector("select"), inp=d.querySelector("input");
+  sel.innerHTML=`<option value="">– bitte wählen –</option>`+opts.map(o=>`<option>${o}</option>`).join("")+`<option value="__c">✎ Eigene Eingabe …</option>`;
+  sel.onchange=()=>{inp.style.display=sel.value==="__c"?"block":"none"; if(sel.value==="__c")inp.focus();};
+  wrap.appendChild(d);
+  combos[key]={get:()=>sel.value==="__c"?inp.value.trim():sel.value,
+    set:v=>{ v=v||""; if(!v){sel.value="";inp.value="";inp.style.display="none";return}
+      if(opts.includes(v)){sel.value=v;inp.style.display="none"} else {sel.value="__c";inp.value=v;inp.style.display="block"} }};
+}
+function plain(key,label,wrap,ph){
+  const d=document.createElement("div");
+  const id="pl_"+key;
+  d.innerHTML=`<label for="${id}">${label}</label><input id="${id}" placeholder="${ph||""}">`;
+  const inp=d.querySelector("input"); wrap.appendChild(d);
+  combos[key]={get:()=>inp.value.trim(),set:v=>inp.value=v||""};
+}
+function renderChips(group,items){
+  const box=$("#"+group); box.innerHTML="";
+  items.forEach(t=>addChip(group,t,false));
+}
+function addChip(group,text,on){
+  const box=$("#"+group);
+  const c=document.createElement("div");
+  c.className="chip"+(on?" on":""); c.textContent=text; c.tabIndex=0; c.setAttribute("role","button");
+  if(on) state[group].add(text);
+  const toggle=()=>{ if(state[group].has(text)){state[group].delete(text);c.classList.remove("on")} else {state[group].add(text);c.classList.add("on")} };
+  c.onclick=toggle;
+  c.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();} };
+  box.appendChild(c);
+}
+function setChips(group,list){
+  state[group].clear();
+  const box=$("#"+group);
+  const known=new Set([...box.children].map(c=>c.textContent));
+  list.forEach(t=>{ if(!known.has(t)) addChip(group,t,false); });
+  [...box.children].forEach(c=>{ const on=list.includes(c.textContent); c.classList.toggle("on",on); if(on)state[group].add(c.textContent); });
+}
+function setSig(v){
+  state.sig=v;
+  document.querySelectorAll("#sig button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+}
+function note(t){ const m=$("#msg"); if(!t){m.style.display="none";return} m.textContent=t; m.style.display="block"; }
+
+/* ========================= Formular aufbauen ========================= */
+const fe=$("#f_einsatz");
+makeCombo("nr","Einsatznummer",CONFIG.nummern,fe);
+renderChips("stw",CONFIG.stichworte);
+makeCombo("obj","Einsatzort / Objekt",CONFIG.objekte,fe);
+plain("adr","Adresse / Einsatzort genau",fe,"z. B. Musterstraße 12, 3. OG links");
+renderChips("fzg",CONFIG.fahrzeuge);
+renderChips("bes",CONFIG.besonderheiten);
+setSig("mit");
+document.querySelectorAll("#sig button").forEach(b=>b.onclick=()=>setSig(b.dataset.v));
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
+  const g=b.dataset.add, inp=$("#"+g+"New"), v=inp.value.trim();
+  if(!v)return; addChip(g,v,true); inp.value="";
+});
+CONFIG.szenarien.forEach(s=>{
+  const c=document.createElement("div"); c.className="chip"; c.textContent=s.name; c.tabIndex=0; c.setAttribute("role","button");
+  c.onclick=()=>loadScen(s);
+  c.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();loadScen(s);} };
+  $("#scen").appendChild(c);
+});
+function loadScen(s){
+  combos.nr.set(s.nr); combos.obj.set(s.obj); setChips("stw",[].concat(s.stw||[])); combos.adr.set(s.adr);
+  $("#pat").value=s.pat||""; $("#anr").value=s.anr||""; $("#txt").value=s.txt||"";
+  setChips("fzg",s.fzg||[]); setChips("bes",s.bes||[]); setSig(s.sig||"mit");
+  note("");
+}
+function collect(){
+  return { nr:combos.nr.get(), stw:[...state.stw], obj:combos.obj.get(), adr:combos.adr.get(),
+    pat:$("#pat").value.trim(), anr:$("#anr").value.trim(),
+    fzg:[...state.fzg], sig:state.sig, bes:[...state.bes], txt:$("#txt").value.trim(), ts:Date.now() };
+}
+$("#btnReset").onclick=()=>{
+  ["nr","obj","adr"].forEach(k=>combos[k].set("")); setChips("stw",[]);
+  $("#pat").value="";$("#anr").value="";$("#txt").value="";
+  setChips("fzg",[]);setChips("bes",[]);setSig("mit");$("#linkbox").style.display="none";note("");
+};
+
+/* Adresse dieser Seite merken */
+(function(){
+  let saved="";
+  try{ saved=localStorage.getItem("leitstelle-base")||""; }catch(e){}
+  const guess=location.href.split("#")[0];
+  $("#baseUrl").value=saved||(/^https?:/.test(guess)?guess:"");
+  $("#baseUrl").addEventListener("change",()=>{ try{localStorage.setItem("leitstelle-base",$("#baseUrl").value.trim());}catch(e){} });
+})();
+
+/* ===================== Link kodieren / dekodieren =====================
+   Daten stecken kompakt im Link: #alarm-<Buchstaben und Ziffern>        */
+const enc=a=>{
+  const b=new TextEncoder().encode(JSON.stringify(a)); let h="01";
+  b.forEach(c=>{h+=c.toString(16).padStart(2,"0")});
+  return BigInt("0x"+h).toString(36);
+};
+const dec=t=>{
+  let n=0n; for(const ch of t.toLowerCase()){ n=n*36n+BigInt(parseInt(ch,36)); }
+  let h=n.toString(16); if(h.length%2)h="0"+h;
+  const by=[]; for(let i=2;i<h.length;i+=2) by.push(parseInt(h.substr(i,2),16));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(by)));
+};
+const pack=d=>[d.nr,d.stw,d.obj,d.adr,d.pat,d.anr,d.fzg,d.sig==="mit"?1:0,d.bes,d.txt,d.ts];
+const unpack=a=>({nr:a[0],stw:[].concat(a[1]||[]),obj:a[2],adr:a[3],pat:a[4],anr:a[5],fzg:a[6],sig:a[7]?"mit":"ohne",bes:a[8],txt:a[9],ts:a[10]});
+function makeLink(d){
+  const base=($("#baseUrl").value.trim()||location.href).split("#")[0];
+  return base+"#alarm-"+enc(pack(d));
+}
+
+/* ============================== Ton ============================== */
+let ctx=null, snd=null, sndStarted=false;
+function stopSound(){ if(snd){clearInterval(snd);snd=null} }
+function startSound(sig){
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+  }catch(e){return false}
+  stopSound(); let n=0;
+  const tone=(f,t0,dur)=>{ const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="square"; o.frequency.value=f; g.gain.setValueAtTime(0.0001,ctx.currentTime+t0);
+    g.gain.exponentialRampToValueAtTime(0.28,ctx.currentTime+t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+t0+dur);
+    o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t0);o.stop(ctx.currentTime+t0+dur+0.05); };
+  const play=()=>{ tone(880,0,0.35); tone(660,0.4,0.35); if(sig==="mit"){tone(880,0.8,0.35);tone(660,1.2,0.35);} if(++n>=6)stopSound(); };
+  play(); snd=setInterval(play, sig==="mit"?1700:900);
+  sndStarted = ctx.state==="running";
+  return sndStarted;
+}
+
+/* =========================== Alarmansicht =========================== */
+let curAlarm=null, previewMode=false;
+function showAlarm(d,preview){
+  curAlarm=d; previewMode=!!preview;
+  const t=new Date(d.ts||Date.now());
+  $("#a_zeit").textContent=t.toLocaleDateString("de-DE")+"  ·  "+t.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr";
+  $("#a_nr").textContent=d.nr?("Einsatz-Nr. "+d.nr):"";
+  $("#a_stw").textContent=[].concat(d.stw||[]).join("\n")||"Einsatz";
+  const el=$("#a_rows"); el.innerHTML="";
+  const add=(k,v,node)=>{ const r=document.createElement("div"); r.className="a-row"; const b=document.createElement("b"); b.textContent=k; const s=document.createElement("span");
+    if(node){s.appendChild(node)} else s.textContent=v; r.appendChild(b); r.appendChild(s); el.appendChild(r); return r; };
+  const ort=[d.obj,d.adr].filter(Boolean).join(" · ");
+  if(ort) add("Einsatzort",ort);
+  if(d.fzg&&d.fzg.length) add("Alarmierte Rettungsmittel",d.fzg.join("  ·  "));
+  const sg=document.createElement("span"); sg.className="a-sig "+(d.sig==="mit"?"mit":"ohne"); sg.textContent=d.sig==="mit"?"MIT SONDERSIGNAL":"OHNE SONDERSIGNAL";
+  add("Anfahrt","",sg);
+  if(d.pat||d.anr){
+    const w=document.createElement("div"); w.className="a-cols";
+    [["Patient",d.pat],["Anrufer",d.anr]].forEach(([k,v])=>{ if(!v)return; const r=document.createElement("div"); r.className="a-row"; r.style.marginBottom="0";
+      const b=document.createElement("b");b.textContent=k;const s=document.createElement("span");s.textContent=v;r.appendChild(b);r.appendChild(s);w.appendChild(r)});
+    const holder=document.createElement("div"); holder.style.marginBottom="10px"; holder.appendChild(w); el.appendChild(holder);
+  }
+  if(d.bes&&d.bes.length) add("Besonderheiten","⚠ "+d.bes.join("\n⚠ "));
+  if(d.txt) add("Meldebild",d.txt);
+  $("#a_close").style.display=preview?"block":"none";
+  $("#alarm").classList.add("show","flash");
+  document.body.style.overflow="hidden";
+  $("#sndhint").style.display="none";
+  const ok=startSound(d.sig);
+  if(!ok) $("#sndhint").style.display="block";
+}
+function hideAlarm(){
+  stopSound(); $("#alarm").classList.remove("show","flash"); document.body.style.overflow="";
+}
+$("#alarm").addEventListener("pointerdown",()=>{
+  if(curAlarm && $("#alarm").classList.contains("show") && $("#sndhint").style.display==="block"){
+    $("#sndhint").style.display="none"; startSound(curAlarm.sig);
+  }
+});
+$("#a_ack").onclick=()=>{ stopSound(); $("#alarm").classList.remove("flash"); $("#a_ack").textContent="Quittiert"; setTimeout(()=>{$("#a_ack").textContent="Alarm quittieren"},1500);
+  if(previewMode) hideAlarm(); };
+$("#a_close").onclick=hideAlarm;
+
+/* ============================ Senden ============================ */
+$("#btnPrev").onclick=()=>showAlarm(collect(),true);
+$("#btnSend").onclick=async()=>{
+  const d=collect();
+  if(!d.stw.length){ note("Bitte zuerst ein Einsatzstichwort wählen oder eingeben."); return; }
+  if(!/^https?:/.test($("#baseUrl").value.trim())){ note("Bitte unten die Adresse dieser Seite einfügen. Ohne sie funktioniert der Link auf dem anderen iPad nicht."); $("#baseUrl").focus(); return; }
+  note("");
+  const url=makeLink(d);
+  $("#linkout").value=url; $("#linkbox").style.display="block";
+  if(navigator.share){
+    try{ await navigator.share({title:"Alarmierung Rettungsdienst",text:"ALARM: "+d.stw.join(" + ")+(d.adr?(" – "+d.adr):""),url}); return; }
+    catch(e){ if(e&&e.name==="AbortError")return; }
+  }
+  $("#linkout").select();
+};
+$("#btnCopy").onclick=async()=>{
+  const v=$("#linkout").value;
+  try{ await navigator.clipboard.writeText(v); }
+  catch(e){ $("#linkout").select(); try{document.execCommand("copy");}catch(_){} }
+  $("#btnCopy").textContent="Kopiert";
+  setTimeout(()=>$("#btnCopy").textContent="Link kopieren",1500);
+};
+
+/* ===================== Start: Leitstelle oder Empfänger ===================== */
+function route(){
+  const m=location.hash.match(/^#alarm-([0-9a-z]+)$/i);
+  if(m){
+    let d=null; try{ d=unpack(dec(m[1])); }catch(e){}
+    if(d){
+      $("#ctrl").style.display="none"; $("header").style.display="none";
+      showAlarm(d,false);
+      return;
+    }
+  }
+  $("#ctrl").style.display="block"; $("header").style.display="block";
+}
+window.addEventListener("hashchange",()=>{ hideAlarm(); route(); });
+loadScen(CONFIG.szenarien[0]);
+route();
+</script>
+</body>
+</html>
