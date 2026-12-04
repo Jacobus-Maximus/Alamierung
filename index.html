@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#10141a">
 <title>Leitstelle Alarmierung</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: Leitstellen-Eingabemaske (dunkel, große Touch-Flächen) + rot blinkende Vollbild-Alarmanzeige */
 :root{--bg:#10141a;--card:#1b222c;--field:#0e1319;--line:#2d3744;--txt:#eef2f6;--mut:#9aa7b6;--red:#d6221f;--acc:#2f81f7;--ok:#2ea043;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-left:0;padding-right:0}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header{background:var(--red);color:#fff;font-weight:700;font-size:20px;letter-spacing:.5px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header small{display:block;font-weight:400;opacity:.85;font-size:13px}
 main{max-width:900px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -38,9 +39,35 @@ button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var
 .bar button{flex:1;min-width:140px;padding:16px;font-weight:700}
 .send{background:var(--red)!important;color:#fff}
 .prev{background:var(--acc)!important;color:#fff}
-#linkbox{display:none;margin-top:12px;font-size:13px}
-#msg{display:none;margin-top:10px;background:#5a3b00;border:1px solid #a86b00;color:#ffd998;border-radius:10px;padding:10px 12px;font-size:14px}
+#msg{display:none;margin-top:10px;border-radius:10px;padding:10px 12px;font-size:14px}
+#msg.warn{background:#5a3b00;border:1px solid #a86b00;color:#ffd998}
+#msg.good{background:#0f3a1a;border:1px solid #2ea043;color:#b6f0c2}
 .hint{font-size:13px;color:var(--mut);margin-top:6px}
+.roominfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.roominfo b{font-size:22px;letter-spacing:2px}
+
+/* Rollenauswahl */
+#role{max-width:560px;margin:0 auto;padding:24px 16px}
+.rolebtn{display:block;width:100%;padding:26px 18px;margin-top:14px;font-size:22px;font-weight:800;border-radius:16px;text-align:left}
+.rolebtn small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:4px}
+.rolebtn.admin{background:var(--red);color:#fff}
+.rolebtn.view{background:var(--ok);color:#fff}
+
+/* Zuschauer: Alarmbereit */
+#standby{position:fixed;inset:0;background:#07130b;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:40}
+#standby.show{display:flex}
+.ready{font-size:clamp(44px,12vw,110px);font-weight:900;letter-spacing:4px;color:#3fb950;line-height:1}
+.ready.off{color:#d29922}
+.st{margin-top:18px;font-size:16px;color:var(--mut);display:flex;align-items:center;gap:8px;justify-content:center}
+.dot{width:12px;height:12px;border-radius:50%;background:#d29922}
+.dot.on{background:#3fb950;animation:pu 2s infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+.sb-room{margin-top:6px;font-size:14px;color:var(--mut)}
+.sb-btns{display:flex;gap:10px;margin-top:36px;flex-wrap:wrap;justify-content:center}
+.sb-btns button{padding:12px 18px;background:#1b222c}
+.sb-hint{margin-top:22px;font-size:13px;color:var(--mut);max-width:420px}
+
 /* Alarmansicht */
 #alarm{position:fixed;inset:0;background:#b3140f;color:#fff;overflow:auto;z-index:50;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #alarm.show{display:block}
@@ -64,13 +91,35 @@ button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var
 .a-btns button.sec{background:rgba(0,0,0,.35);color:#fff}
 #sndhint{display:none;background:#fff;color:#8a0f0b;border-radius:10px;padding:12px;margin-bottom:12px;font-weight:700;text-align:center}
 </style>
-
-<style>html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
 <body>
-<header>LEITSTELLE – Alarmierung<small>Simulation · nur für Übungszwecke</small></header>
+<header id="hdr">LEITSTELLE – Alarmierung<small>Simulation · nur für Übungszwecke</small></header>
 
-<main id="ctrl">
+<!-- ============ Rollenauswahl ============ -->
+<div id="role">
+  <section>
+    <h2>Raum-Code</h2>
+    <label for="room">Admin und Zuschauer müssen denselben Code verwenden</label>
+    <input id="room" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
+    <div class="hint">Nur Buchstaben, Ziffern, - und _. Nimm einen Code, den Fremde nicht erraten.</div>
+  </section>
+  <button class="rolebtn admin" id="goAdmin">Admin / Leitstelle<small>Einsätze zusammenstellen und alarmieren</small></button>
+  <button class="rolebtn view" id="goView">Zuschauer / Fahrzeug<small>Wartet alarmbereit und piept bei Alarm</small></button>
+  <div id="roleMsg" class="hint" style="color:#ffd998"></div>
+</div>
+
+<!-- ============ Admin ============ -->
+<main id="ctrl" style="display:none">
+  <section>
+    <div class="roominfo">
+      <div><label>Raum</label><b id="admRoom"></b></div>
+      <div class="bar" style="flex:1;justify-content:flex-end">
+        <button id="btnShare">Zuschauer-Link teilen</button>
+        <button id="btnRole1">Rolle wechseln</button>
+      </div>
+    </div>
+  </section>
+
   <section>
     <h2>Szenario-Vorlagen (füllt alles vor)</h2>
     <div class="chips" id="scen"></div>
@@ -118,26 +167,28 @@ button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var
   </section>
 
   <section>
-    <h2>Adresse dieser Seite</h2>
-    <label for="baseUrl">Link zu dieser Leitstelle (wird automatisch erkannt)</label>
-    <input id="baseUrl" placeholder="https://jacobus-maximus.github.io/alamierung/" inputmode="url" autocapitalize="off" autocorrect="off">
-    <div class="hint">Diese Adresse bekommen die Schüler-iPads geöffnet. Normalerweise ist sie schon richtig eingetragen – nur ändern, wenn die Seite woanders liegt.</div>
-  </section>
-
-  <section>
     <div class="bar">
       <button class="prev" id="btnPrev">Vorschau</button>
       <button class="send" id="btnSend">Alarm senden</button>
       <button id="btnReset">Zurücksetzen</button>
     </div>
     <div id="msg"></div>
-    <div id="linkbox"><label for="linkout">Alarm-Link: kopieren und per iMessage, AirDrop oder Mail an das andere iPad schicken.</label>
-      <textarea id="linkout" readonly></textarea>
-      <div class="bar" style="margin-top:8px"><button id="btnCopy">Link kopieren</button></div>
-    </div>
   </section>
 </main>
 
+<!-- ============ Zuschauer: Alarmbereit ============ -->
+<div id="standby">
+  <div class="ready" id="sbReady">ALARMBEREIT</div>
+  <div class="st"><span class="dot" id="sbDot"></span><span id="sbStat">Verbinde …</span></div>
+  <div class="sb-room">Raum: <b id="sbRoom"></b></div>
+  <div class="sb-btns">
+    <button id="btnTest">Ton testen</button>
+    <button id="btnRole2">Rolle wechseln</button>
+  </div>
+  <div class="sb-hint">Bildschirm anlassen und diese Seite im Vordergrund lassen. iPhone/iPad: Lautstärke hoch, Stummschalter möglichst aus.</div>
+</div>
+
+<!-- ============ Alarmansicht ============ -->
 <div id="alarm">
   <div class="a-wrap">
     <div id="sndhint">Tippen, um den Alarmton zu aktivieren</div>
@@ -188,10 +239,20 @@ const CONFIG = {
   ]
 };
 
+/* Push-Dienst (kostenlos, ohne Account). Alle mit demselben Raum-Code bekommen die Alarme. */
+const NTFY = "https://ntfy.sh/";
+const TOPIC_PREFIX = "leitstelle-alarm-v1-";
+const MAX_AGE_MS = 5*60*1000;   // ältere Alarme (z. B. nach Reconnect) werden ignoriert
+const SOUND_MAX_MS = 2*60*1000; // Alarmton max. 2 Minuten, falls niemand quittiert
+
 /* ============================ Helfer ============================ */
 const $ = s => document.querySelector(s);
 const state = { stw:new Set(), fzg:new Set(), bes:new Set(), sig:"mit" };
 const combos = {};
+let role = null;
+
+function lsGet(k){ try{return localStorage.getItem(k)||""}catch(e){return ""} }
+function lsSet(k,v){ try{localStorage.setItem(k,v)}catch(e){} }
 
 function makeCombo(key,label,opts,wrap){
   const d=document.createElement("div");
@@ -237,7 +298,7 @@ function setSig(v){
   state.sig=v;
   document.querySelectorAll("#sig button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
 }
-function note(t){ const m=$("#msg"); if(!t){m.style.display="none";return} m.textContent=t; m.style.display="block"; }
+function note(t,kind){ const m=$("#msg"); if(!t){m.style.display="none";return} m.textContent=t; m.className=kind||"warn"; m.style.display="block"; }
 
 /* ========================= Formular aufbauen ========================= */
 const fe=$("#f_einsatz");
@@ -273,56 +334,45 @@ function collect(){
 $("#btnReset").onclick=()=>{
   ["nr","obj","adr"].forEach(k=>combos[k].set("")); setChips("stw",[]);
   $("#pat").value="";$("#anr").value="";$("#txt").value="";
-  setChips("fzg",[]);setChips("bes",[]);setSig("mit");$("#linkbox").style.display="none";note("");
+  setChips("fzg",[]);setChips("bes",[]);setSig("mit");note("");
 };
-
-/* Adresse dieser Seite merken */
-(function(){
-  let saved="";
-  try{ saved=localStorage.getItem("leitstelle-base")||""; }catch(e){}
-  const guess=location.href.split("#")[0];
-  $("#baseUrl").value=saved||(/^https?:/.test(guess)?guess:"");
-  $("#baseUrl").addEventListener("change",()=>{ try{localStorage.setItem("leitstelle-base",$("#baseUrl").value.trim());}catch(e){} });
-})();
-
-/* ===================== Link kodieren / dekodieren =====================
-   Daten stecken kompakt im Link: #alarm-<Buchstaben und Ziffern>        */
-const enc=a=>{
-  const b=new TextEncoder().encode(JSON.stringify(a)); let h="01";
-  b.forEach(c=>{h+=c.toString(16).padStart(2,"0")});
-  return BigInt("0x"+h).toString(36);
-};
-const dec=t=>{
-  let n=0n; for(const ch of t.toLowerCase()){ n=n*36n+BigInt(parseInt(ch,36)); }
-  let h=n.toString(16); if(h.length%2)h="0"+h;
-  const by=[]; for(let i=2;i<h.length;i+=2) by.push(parseInt(h.substr(i,2),16));
-  return JSON.parse(new TextDecoder().decode(Uint8Array.from(by)));
-};
-const pack=d=>[d.nr,d.stw,d.obj,d.adr,d.pat,d.anr,d.fzg,d.sig==="mit"?1:0,d.bes,d.txt,d.ts];
-const unpack=a=>({nr:a[0],stw:[].concat(a[1]||[]),obj:a[2],adr:a[3],pat:a[4],anr:a[5],fzg:a[6],sig:a[7]?"mit":"ohne",bes:a[8],txt:a[9],ts:a[10]});
-function makeLink(d){
-  const base=($("#baseUrl").value.trim()||location.href).split("#")[0];
-  return base+"#alarm-"+enc(pack(d));
-}
 
 /* ============================== Ton ============================== */
-let ctx=null, snd=null, sndStarted=false;
-function stopSound(){ if(snd){clearInterval(snd);snd=null} }
-function startSound(sig){
+let ctx=null, snd=null, sndUntil=0;
+function getCtx(){
+  if(!ctx){ ctx=new (window.AudioContext||window.webkitAudioContext)(); }
+  return ctx;
+}
+/* Muss bei einem Tippen passieren (iOS), damit später ohne Tippen Ton kommt */
+function unlockAudio(){
   try{
-    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
-    ctx.resume();
-  }catch(e){return false}
-  stopSound(); let n=0;
-  const tone=(f,t0,dur)=>{ const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type="square"; o.frequency.value=f; g.gain.setValueAtTime(0.0001,ctx.currentTime+t0);
-    g.gain.exponentialRampToValueAtTime(0.28,ctx.currentTime+t0+0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+t0+dur);
-    o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t0);o.stop(ctx.currentTime+t0+dur+0.05); };
-  const play=()=>{ tone(880,0,0.35); tone(660,0.4,0.35); if(sig==="mit"){tone(880,0.8,0.35);tone(660,1.2,0.35);} if(++n>=6)stopSound(); };
-  play(); snd=setInterval(play, sig==="mit"?1700:900);
-  sndStarted = ctx.state==="running";
-  return sndStarted;
+    if(navigator.audioSession) navigator.audioSession.type="playback"; // iOS 17+: auch bei Stummschalter
+    const c=getCtx(); c.resume();
+    const b=c.createBuffer(1,1,22050), s=c.createBufferSource(); s.buffer=b; s.connect(c.destination); s.start(0);
+  }catch(e){}
+}
+function stopSound(){ if(snd){clearInterval(snd);snd=null} }
+function tone(f,t0,dur){
+  const c=ctx, o=c.createOscillator(), g=c.createGain();
+  o.type="square"; o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,c.currentTime+t0);
+  g.gain.exponentialRampToValueAtTime(0.3,c.currentTime+t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t0+dur);
+  o.connect(g); g.connect(c.destination); o.start(c.currentTime+t0); o.stop(c.currentTime+t0+dur+0.05);
+}
+function startSound(sig,loop){
+  try{ getCtx(); ctx.resume(); }catch(e){ return false; }
+  stopSound();
+  const play=()=>{
+    if(loop && Date.now()>sndUntil){ stopSound(); return; }
+    tone(880,0,0.35); tone(660,0.4,0.35);
+    if(sig==="mit"){ tone(880,0.8,0.35); tone(660,1.2,0.35); }
+  };
+  sndUntil=Date.now()+SOUND_MAX_MS;
+  play();
+  if(loop) snd=setInterval(play, sig==="mit"?1700:900);
+  if(navigator.vibrate) try{ navigator.vibrate([600,200,600,200,600]); }catch(e){}
+  return ctx.state==="running";
 }
 
 /* =========================== Alarmansicht =========================== */
@@ -350,63 +400,144 @@ function showAlarm(d,preview){
   if(d.bes&&d.bes.length) add("Besonderheiten","⚠ "+d.bes.join("\n⚠ "));
   if(d.txt) add("Meldebild",d.txt);
   $("#a_close").style.display=preview?"block":"none";
+  $("#a_close").textContent=preview?"Schließen":"Zurück zu Alarmbereit";
+  $("#a_ack").style.display="block"; $("#a_ack").textContent="Alarm quittieren";
+  $("#alarm").scrollTop=0;
   $("#alarm").classList.add("show","flash");
   document.body.style.overflow="hidden";
   $("#sndhint").style.display="none";
-  const ok=startSound(d.sig);
-  if(!ok) $("#sndhint").style.display="block";
+  const ok=startSound(d.sig,true);
+  if(!ok){
+    $("#sndhint").style.display="block";
+    ctx&&ctx.resume().then(()=>{ if(ctx.state==="running") $("#sndhint").style.display="none"; }).catch(()=>{});
+  }
 }
 function hideAlarm(){
   stopSound(); $("#alarm").classList.remove("show","flash"); document.body.style.overflow="";
 }
 $("#alarm").addEventListener("pointerdown",()=>{
   if(curAlarm && $("#alarm").classList.contains("show") && $("#sndhint").style.display==="block"){
-    $("#sndhint").style.display="none"; startSound(curAlarm.sig);
+    $("#sndhint").style.display="none"; unlockAudio(); startSound(curAlarm.sig,true);
   }
 });
-$("#a_ack").onclick=()=>{ stopSound(); $("#alarm").classList.remove("flash"); $("#a_ack").textContent="Quittiert"; setTimeout(()=>{$("#a_ack").textContent="Alarm quittieren"},1500);
-  if(previewMode) hideAlarm(); };
+$("#a_ack").onclick=()=>{
+  stopSound(); $("#alarm").classList.remove("flash");
+  if(previewMode){ hideAlarm(); return; }
+  $("#a_ack").style.display="none"; $("#a_close").style.display="block";
+};
 $("#a_close").onclick=hideAlarm;
 
-/* ============================ Senden ============================ */
+/* ============================ Raum / Rolle ============================ */
+function cleanRoom(v){ return (v||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,""); }
+function randomRoom(){ const a="abcdefghjkmnpqrstuvwxyz23456789"; let s="rd-"; for(let i=0;i<6;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function topic(){ return TOPIC_PREFIX+room; }
+let room="";
+
+(function initRoom(){
+  const p=new URLSearchParams(location.search);
+  const fromUrl=cleanRoom(p.get("raum"));
+  $("#room").value=fromUrl||lsGet("leitstelle-room")||randomRoom();
+})();
+function takeRoom(){
+  const r=cleanRoom($("#room").value);
+  if(r.length<3){ $("#roleMsg").textContent="Bitte einen Raum-Code mit mindestens 3 Zeichen eingeben."; return false; }
+  $("#room").value=r; room=r; lsSet("leitstelle-room",r); $("#roleMsg").textContent=""; return true;
+}
+function showRolePick(){
+  role=null; stopViewer(); hideAlarm();
+  $("#standby").classList.remove("show");
+  $("#ctrl").style.display="none"; $("#role").style.display="block"; $("#hdr").style.display="block";
+  window.scrollTo(0,0);
+}
+$("#btnRole1").onclick=showRolePick;
+$("#btnRole2").onclick=showRolePick;
+
+$("#goAdmin").onclick=()=>{
+  if(!takeRoom())return;
+  role="admin";
+  unlockAudio();
+  $("#role").style.display="none"; $("#ctrl").style.display="block";
+  $("#admRoom").textContent=room;
+  window.scrollTo(0,0);
+};
+$("#goView").onclick=()=>{
+  if(!takeRoom())return;
+  role="viewer";
+  unlockAudio();
+  $("#role").style.display="none"; $("#hdr").style.display="none";
+  $("#sbRoom").textContent=room;
+  $("#standby").classList.add("show");
+  startViewer();
+};
+
+/* ============================ Admin: senden ============================ */
+function viewerLink(){ return location.origin+location.pathname+"?raum="+encodeURIComponent(room); }
+$("#btnShare").onclick=async()=>{
+  const url=viewerLink();
+  if(navigator.share){ try{ await navigator.share({title:"Leitstelle – Zuschauer",text:"Raum-Code: "+room,url}); return; }catch(e){ if(e&&e.name==="AbortError")return; } }
+  try{ await navigator.clipboard.writeText(url); note("Zuschauer-Link kopiert: "+url,"good"); }
+  catch(e){ note("Zuschauer-Link: "+url,"good"); }
+};
 $("#btnPrev").onclick=()=>showAlarm(collect(),true);
 $("#btnSend").onclick=async()=>{
   const d=collect();
   if(!d.stw.length){ note("Bitte zuerst ein Einsatzstichwort wählen oder eingeben."); return; }
-  if(!/^https?:/.test($("#baseUrl").value.trim())){ note("Bitte unten die Adresse dieser Seite einfügen. Ohne sie funktioniert der Link auf dem anderen iPad nicht."); $("#baseUrl").focus(); return; }
-  note("");
-  const url=makeLink(d);
-  $("#linkout").value=url; $("#linkbox").style.display="block";
-  if(navigator.share){
-    try{ await navigator.share({title:"Alarmierung Rettungsdienst",text:"ALARM: "+d.stw.join(" + ")+(d.adr?(" – "+d.adr):""),url}); return; }
-    catch(e){ if(e&&e.name==="AbortError")return; }
+  const body=JSON.stringify({t:"alarm",d});
+  if(new TextEncoder().encode(body).length>3800){ note("Zu viel Text – bitte Meldebild kürzen."); return; }
+  const btn=$("#btnSend"); btn.disabled=true; btn.textContent="Sende …";
+  try{
+    const r=await fetch(NTFY+topic(),{method:"POST",body});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    note("Alarm gesendet an Raum „"+room+"“ · "+new Date().toLocaleTimeString("de-DE"),"good");
+  }catch(e){
+    note("Senden fehlgeschlagen ("+e.message+"). Internetverbindung prüfen und nochmal versuchen.");
+  }finally{
+    btn.disabled=false; btn.textContent="Alarm senden";
   }
-  $("#linkout").select();
-};
-$("#btnCopy").onclick=async()=>{
-  const v=$("#linkout").value;
-  try{ await navigator.clipboard.writeText(v); }
-  catch(e){ $("#linkout").select(); try{document.execCommand("copy");}catch(_){} }
-  $("#btnCopy").textContent="Kopiert";
-  setTimeout(()=>$("#btnCopy").textContent="Link kopieren",1500);
 };
 
-/* ===================== Start: Leitstelle oder Empfänger ===================== */
-function route(){
-  const m=location.hash.match(/^#alarm-([0-9a-z]+)$/i);
-  if(m){
-    let d=null; try{ d=unpack(dec(m[1])); }catch(e){}
-    if(d){
-      $("#ctrl").style.display="none"; $("header").style.display="none";
-      showAlarm(d,false);
-      return;
-    }
-  }
-  $("#ctrl").style.display="block"; $("header").style.display="block";
+/* ============================ Zuschauer: empfangen ============================ */
+let es=null, lastId="", seen=new Set(), wl=null;
+function setStatus(on){
+  $("#sbDot").classList.toggle("on",on);
+  $("#sbStat").textContent=on?"Verbunden – wartet auf Alarm":"Keine Verbindung – verbinde neu …";
+  $("#sbReady").classList.toggle("off",!on);
 }
-window.addEventListener("hashchange",()=>{ hideAlarm(); route(); });
+function connect(){
+  if(es){ es.close(); es=null; }
+  setStatus(false);
+  const url=NTFY+topic()+"/sse"+(lastId?("?since="+encodeURIComponent(lastId)):"");
+  es=new EventSource(url);
+  es.onopen=()=>setStatus(true);
+  es.onerror=()=>setStatus(false);
+  es.onmessage=e=>{
+    let m; try{ m=JSON.parse(e.data); }catch(_){ return; }
+    if(!m || m.event!=="message") return;
+    lastId=m.id;
+    if(seen.has(m.id)) return; seen.add(m.id);
+    let p; try{ p=JSON.parse(m.message); }catch(_){ return; }
+    if(!p || p.t!=="alarm" || !p.d) return;
+    if(Date.now()-(p.d.ts||0)>MAX_AGE_MS) return;
+    showAlarm(p.d,false);
+  };
+}
+async function keepAwake(){
+  try{ if("wakeLock" in navigator && document.visibilityState==="visible") wl=await navigator.wakeLock.request("screen"); }catch(e){}
+}
+function startViewer(){ connect(); keepAwake(); }
+function stopViewer(){
+  if(es){ es.close(); es=null; }
+  try{ wl&&wl.release(); }catch(e){} wl=null;
+}
+document.addEventListener("visibilitychange",()=>{
+  if(role!=="viewer" || document.visibilityState!=="visible") return;
+  try{ ctx&&ctx.resume(); }catch(e){}
+  connect(); keepAwake();
+});
+$("#btnTest").onclick=()=>{ unlockAudio(); startSound("ohne",false); };
+
+/* ============================ Start ============================ */
 loadScen(CONFIG.szenarien[0]);
-route();
 </script>
 </body>
 </html>

@@ -6,12 +6,19 @@ Simulierte Leitstellen-Alarmierung für Rettungsdienst-Übungen. **Nur für Übu
 
 ## So funktioniert's
 
-1. Leitstelle öffnen, Szenario-Vorlage wählen oder Einsatz selbst zusammenstellen.
-2. **Vorschau** zeigt die Alarmansicht auf dem eigenen Gerät.
-3. **Alarm senden** erzeugt einen Link (`…#alarm-…`), der alle Einsatzdaten enthält.
-4. Link per iMessage, AirDrop oder Mail an das Empfänger-iPad schicken – beim Öffnen erscheint die rot blinkende Alarmanzeige mit Alarmton.
+1. Seite öffnen, **Raum-Code** festlegen (Admin und Zuschauer brauchen denselben).
+2. **Admin / Leitstelle:** Einsatz zusammenstellen (oder Szenario-Vorlage), **Alarm senden**.
+   Über „Zuschauer-Link teilen“ bekommen die anderen einen Link mit vorausgefülltem Raum-Code.
+3. **Zuschauer / Fahrzeug:** zeigt „ALARMBEREIT“ und wartet. Kommt ein Alarm, erscheint sofort die rot blinkende Alarmanzeige mit Piepton.
 
-Es gibt keinen Server: alles steckt in der einen Datei `index.html`, die Einsatzdaten reisen im Link mit.
+Die Übertragung läuft über den kostenlosen Push-Dienst [ntfy.sh](https://ntfy.sh) (kein Account nötig).
+Wer den Raum-Code kennt, kann mitlesen – also keine echten Patientendaten eintragen.
+
+## Hinweise für iPhone/iPad
+
+- Zuschauer-Gerät: Bildschirm an und Seite im Vordergrund lassen (die Seite versucht, die Displaysperre zu verhindern).
+- Lautstärke hoch; Stummschalter möglichst aus.
+- Mit „Ton testen“ vorher prüfen.
 
 ## Anpassen
 
