@@ -82,6 +82,19 @@ button:disabled{opacity:.5}
 .unit.ok{border-color:var(--acc)}
 .role-tag{display:inline-block;background:#fff;color:#8a0f0b;border-radius:8px;padding:4px 10px;font-weight:900;font-size:20px;margin-right:6px}
 
+/* Export-Auswahl */
+.xg{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.xg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;margin-bottom:6px}
+.xg-h button{padding:6px 10px;font-size:13px}
+.xr{display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line);cursor:pointer}
+.xr:first-of-type{border-top:0}
+.xr input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.xr span.t{flex:1;min-width:0;overflow-wrap:anywhere}
+.xr.off span.t{color:var(--mut);text-decoration:line-through}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.tag.new{background:#5a3b00;color:#ffd998}
+.tag.old{background:#1f3b26;color:#b6f0c2}
+
 /* Protokoll */
 .log{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .log.cx{opacity:.65}
@@ -262,25 +275,31 @@ button:disabled{opacity:.5}
   </section>
 
   <section>
-    <h2>Listen für alle Geräte</h2>
-    <div class="hint" id="cfgInfo" style="margin:-4px 0 10px">Lade gemeinsame Listen …</div>
-    <button id="btnExport" class="small">Listen für alle Geräte übernehmen</button>
-    <div id="exportBox" style="display:none;margin-top:10px">
-      <div class="hint" style="margin:0 0 8px">So geht's: <b>1.</b> Inhalt ist kopiert (sonst unten markieren und kopieren). <b>2.</b> „config.json auf GitHub öffnen“ → Stift-Symbol → alles markieren und ersetzen → „Commit changes“. <b>3.</b> Nach 1–2 Minuten haben alle Geräte die Listen.</div>
-      <textarea id="exportTxt" readonly style="min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
-      <div class="bar" style="margin-top:8px">
-        <button id="btnExportCopy" class="small">Nochmal kopieren</button>
-        <button id="btnExportGh" class="small prev">config.json auf GitHub öffnen</button>
-      </div>
-    </div>
-  </section>
-
-  <section>
     <div class="roominfo" style="margin-bottom:10px">
       <h2 style="margin:0">Einsatzprotokoll</h2>
       <button id="btnLogClear" class="small">Protokoll leeren</button>
     </div>
     <div id="log"></div>
+  </section>
+
+  <section>
+    <h2>Listen für alle Geräte</h2>
+    <div class="hint" id="cfgInfo" style="margin:-4px 0 10px">Lade gemeinsame Listen …</div>
+    <button id="btnExport" class="small">Listen für alle Geräte übernehmen</button>
+    <div id="exportBox" style="display:none;margin-top:12px">
+      <div class="sub" style="margin-top:0"><b>1. Auswählen, was für alle Geräte gespeichert wird</b></div>
+      <div class="hint" style="margin:0 0 8px">Haken = kommt in die Datei. <span class="tag new">neu</span> gibt es bisher nur auf diesem Gerät, <span class="tag old">gespeichert</span> ist schon für alle da – Haken weg = wird für alle entfernt.</div>
+      <div id="exportPick"></div>
+      <div class="sub"><b>2. Das steht dann in der Datei config.json</b> <span id="exportSum" class="hint"></span></div>
+      <textarea id="exportTxt" readonly style="min-height:160px;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
+      <div class="sub"><b>3. Auf GitHub speichern</b></div>
+      <div class="hint" style="margin:0 0 8px">„Kopieren“ → „config.json auf GitHub öffnen“ → Stift-Symbol → ganzen Text markieren und ersetzen → „Commit changes“. Nach 1–2 Minuten haben alle Geräte die Listen.</div>
+      <div class="bar">
+        <button id="btnExportCopy" class="small send">Kopieren</button>
+        <button id="btnExportGh" class="small prev">config.json auf GitHub öffnen</button>
+        <button id="btnExportClose" class="small">Schließen</button>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -543,16 +562,56 @@ function updCfgInfo(){
     (n?(n+" Eintrag/Einträge gibt es bisher nur auf diesem Gerät (gestrichelt) – mit dem Button für alle übernehmen."):"Alles ist für alle Geräte gespeichert.");
 }
 const GH_EDIT="https://github.com/Jacobus-Maximus/Alamierung/edit/main/config.json";
+const GNAME={fzg:"Fahrzeuge",stw:"Einsatzstichworte",obj:"Einsatzorte / Objekte",bes:"Besonderheiten"};
+let pick=null;
 function exportJson(){
-  const o={}; ["stw","obj","fzg","bes"].forEach(g=>o[g]=lists(g));
+  const o={}; ["stw","obj","fzg","bes"].forEach(g=>o[g]=lists(g).filter(x=>pick[g].has(x)));
   return JSON.stringify(o,null,2)+"\n";
+}
+function updExport(){
+  $("#exportTxt").value=exportJson();
+  let add=0,del=0,keep=0;
+  ["stw","obj","fzg","bes"].forEach(g=>lists(g).forEach(x=>{
+    const isOld=base(g).includes(x)&&!!CFG, on=pick[g].has(x);
+    if(on&&!isOld)add++; else if(!on&&isOld)del++; else if(on)keep++;
+  }));
+  $("#exportSum").textContent="– "+keep+" bleiben, "+add+" neu"+(del?(", "+del+" werden entfernt"):"");
+}
+function renderPick(){
+  const box=$("#exportPick"); box.innerHTML="";
+  ["fzg","stw","obj","bes"].forEach(g=>{
+    const items=lists(g);
+    const w=el("div","xg");
+    const h=el("div","xg-h"); h.appendChild(el("span",null,GNAME[g]+" ("+items.filter(x=>pick[g].has(x)).length+"/"+items.length+")"));
+    if(items.length){
+      const all=items.every(x=>pick[g].has(x));
+      const t=el("button",null,all?"Keine":"Alle");
+      t.onclick=()=>{ if(all) pick[g].clear(); else items.forEach(x=>pick[g].add(x)); renderPick(); updExport(); };
+      h.appendChild(t);
+    }
+    w.appendChild(h);
+    if(!items.length) w.appendChild(el("div","empty","Keine Einträge."));
+    items.forEach(x=>{
+      const isOld=base(g).includes(x)&&!!CFG, on=pick[g].has(x);
+      const r=el("label","xr"+(on?"":" off"));
+      const cb=el("input"); cb.type="checkbox"; cb.checked=on;
+      cb.onchange=()=>{ if(cb.checked) pick[g].add(x); else pick[g].delete(x); renderPick(); updExport(); };
+      r.appendChild(cb); r.appendChild(el("span","t",x)); r.appendChild(el("span","tag "+(isOld?"old":"new"),isOld?"gespeichert":"neu"));
+      w.appendChild(r);
+    });
+    box.appendChild(w);
+  });
 }
 async function copyExport(){
   const t=$("#exportTxt").value;
   try{ await navigator.clipboard.writeText(t); toast("config.json kopiert."); }
   catch(e){ $("#exportTxt").select(); try{ document.execCommand("copy"); toast("config.json kopiert."); }catch(_){ toast("Bitte den Text markieren und kopieren."); } }
 }
-$("#btnExport").onclick=()=>{ $("#exportTxt").value=exportJson(); $("#exportBox").style.display="block"; copyExport(); };
+$("#btnExport").onclick=()=>{
+  pick={}; ["stw","obj","fzg","bes"].forEach(g=>pick[g]=new Set(lists(g)));
+  renderPick(); updExport(); $("#exportBox").style.display="block";
+};
+$("#btnExportClose").onclick=()=>{ $("#exportBox").style.display="none"; };
 $("#btnExportCopy").onclick=copyExport;
 $("#btnExportGh").onclick=()=>window.open(GH_EDIT,"_blank","noopener");
 const EMPTY={stw:"Noch keine Stichworte – unten eigenes hinzufügen.",
