@@ -62,7 +62,7 @@ button:disabled{opacity:.5}
 .veh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;flex-wrap:wrap}
 .veh .vn{font-weight:800;min-width:110px}
 .veh .crew{flex:1;min-width:120px;color:var(--txt)}
-.veh{cursor:pointer;user-select:none}
+.veh{user-select:none}
 .veh .chk{width:26px;height:26px;border-radius:7px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:900;flex:none}
 .veh.on{border-color:var(--acc);background:#11233d}
 .veh.on .chk{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -71,6 +71,16 @@ button:disabled{opacity:.5}
 .veh .seen{font-size:12px;color:var(--mut);width:100%}
 .badge{display:inline-block;padding:4px 10px;border-radius:8px;font-weight:800;font-size:14px;background:#2d3744;color:#fff;white-space:nowrap}
 .s1,.s2{background:#1f6f33}.s3{background:#b36b00}.s4{background:#b3140f}.s7{background:#7a2fb3}.s8{background:#1f5fb3}
+
+/* Besatzungen zusammenstellen */
+.unit{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.unit-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:800}
+.unit-h button{background:none;color:var(--mut);padding:4px 8px;font-size:14px}
+.unit .grid{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:640px){.unit .grid{grid-template-columns:1fr}}
+.unit select{padding:10px}
+.unit.ok{border-color:var(--acc)}
+.role-tag{display:inline-block;background:#fff;color:#8a0f0b;border-radius:8px;padding:4px 10px;font-weight:900;font-size:20px;margin-right:6px}
 
 /* Protokoll */
 .log{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
@@ -193,9 +203,15 @@ button:disabled{opacity:.5}
       <h2 style="margin:0">Fahrzeuge &amp; Besatzungen</h2>
       <button id="btnPing" class="small">Aktualisieren</button>
     </div>
-    <div class="hint" style="margin:-4px 0 10px">Fahrzeug antippen = wird mit alarmiert.</div>
     <div id="devs"></div>
     <div class="add"><input id="fzgNew" placeholder="Neues Fahrzeug / Kennung"><button data-add="fzg">+ Hinzufügen</button></div>
+  </section>
+
+  <section>
+    <h2>Wer wird alarmiert?</h2>
+    <div class="hint" style="margin:-4px 0 10px">Leiter wählen – sein Fahrzeug wird automatisch übernommen. Nur Leiter und Helfer werden alarmiert.</div>
+    <div id="units"></div>
+    <button id="btnUnitAdd" class="small" style="margin-top:4px">+ Weiteres Fahrzeug</button>
   </section>
 
   <section>
@@ -395,7 +411,7 @@ function startSound(sig,loop){
 
 /* =========================== Alarmansicht =========================== */
 let curAlarm=null, previewMode=false, cancelT=null;
-function showAlarm(d,preview){
+function showAlarm(d,preview,mine){
   curAlarm=d; previewMode=!!preview;
   clearTimeout(cancelT);
   const t=new Date(d.ts||Date.now());
@@ -404,9 +420,15 @@ function showAlarm(d,preview){
   $("#a_stw").textContent=[].concat(d.stw||[]).join("\n")||"Einsatz";
   const box=$("#a_rows"); box.innerHTML="";
   const add=(k,v,node)=>{ const r=el("div","a-row"); r.appendChild(el("b",null,k)); const s=el("span",null,node?null:v); if(node)s.appendChild(node); r.appendChild(s); box.appendChild(r); };
+  if(mine){
+    const w=el("span"); w.appendChild(el("span","role-tag",mine.role)); w.appendChild(document.createTextNode(" auf "+mine.fzg));
+    add("Deine Einteilung","",w);
+  }
   const ort=[d.obj,d.adr].filter(Boolean).join(" · ");
   if(ort) add("Einsatzort",ort);
-  if(d.fzg&&d.fzg.length) add("Alarmierte Rettungsmittel",d.fzg.join("  ·  "));
+  if(Array.isArray(d.units)&&d.units.length)
+    add("Alarmierte Rettungsmittel",d.units.map(u=>u.fzg+" – Leiter: "+(u.l?u.l.name:"–")+(u.h?(", Helfer: "+u.h.name):"")).join("\n"));
+  else if(d.fzg&&d.fzg.length) add("Alarmierte Rettungsmittel",d.fzg.join("  ·  "));
   add("Anfahrt","",el("span","a-sig "+(d.sig==="mit"?"mit":"ohne"),d.sig==="mit"?"MIT SONDERSIGNAL":"OHNE SONDERSIGNAL"));
   if(d.pat||d.anr){
     const w=el("div","a-cols");
@@ -540,13 +562,14 @@ function nrNext(){ $("#nr").value=nrFmt(A.nr+1); }
 function note(t,kind){ const m=$("#msg"); if(!t){m.style.display="none";return} m.textContent=t; m.className=kind==="good"?"goodbox":"warnbox"; m.style.display="block"; }
 function collect(){
   return { nr:$("#nr").value.trim(), stw:[...sel.stw], obj:[...sel.obj][0]||"", adr:$("#adr").value.trim(),
-    pat:$("#pat").value.trim(), anr:$("#anr").value.trim(), fzg:[...sel.fzg], sig,
+    pat:$("#pat").value.trim(), anr:$("#anr").value.trim(), units:unitsForAlarm(), fzg:unitsForAlarm().map(u=>u.fzg).filter(Boolean), sig,
     bes:[...sel.bes], txt:$("#txt").value.trim(), ts:Date.now() };
 }
 function resetForm(){
   ["stw","obj","fzg","bes"].forEach(g=>{ sel[g].clear(); renderGroup(g); });
   $("#adr").value="";$("#pat").value="";$("#anr").value="";$("#txt").value="";
   setSig("mit"); nrNext(); updInfo();
+  units=[{fzg:"",l:"",h:""}]; renderUnits();
   ["#dPers","#dBes","#dTxt"].forEach(s=>$(s).open=false);
 }
 $("#btnReset").onclick=()=>{ resetForm(); note(""); };
@@ -555,7 +578,12 @@ $("#btnPrev").onclick=()=>showAlarm(collect(),true);
 $("#btnSend").onclick=async()=>{
   const d=collect();
   if(!d.stw.length){ note("Bitte zuerst ein Einsatzstichwort wählen."); return; }
-  if(!d.fzg.length){ note("Bitte oben mindestens ein Fahrzeug antippen – nur diese werden alarmiert."); return; }
+  if(!d.units.length){ note("Bitte unter „Wer wird alarmiert?“ mindestens einen Leiter wählen."); return; }
+  for(const [i,u] of d.units.entries()){
+    if(!u.l){ note("Fahrzeug "+(i+1)+": Bitte einen Leiter wählen."); return; }
+    if(!u.fzg){ note("Fahrzeug "+(i+1)+": Bitte ein Fahrzeug wählen."); return; }
+  }
+  if(new Set(d.fzg).size!==d.fzg.length){ note("Ein Fahrzeug ist doppelt eingetragen."); return; }
   const eid=rid(8);
   const msg={t:"alarm",eid,d};
   if(new TextEncoder().encode(JSON.stringify(msg)).length>3800){ note("Zu viel Text – bitte Meldebild kürzen."); return; }
@@ -565,7 +593,7 @@ $("#btnSend").onclick=async()=>{
     if(d.nr===nrFmt(A.nr+1)) A.nr++;
     const L=R().log; L.unshift({eid,d,ts:d.ts,acks:[],st:{},hist:[],cx:0}); if(L.length>LOG_MAX) L.length=LOG_MAX;
     saveA(); renderLog();
-    note("Alarm gesendet an "+d.fzg.join(", ")+" · "+hms(Date.now()),"good");
+    note("Alarm gesendet: "+d.units.map(u=>u.fzg+" ("+[u.l&&u.l.name,u.h&&u.h.name].filter(Boolean).join(", ")+")").join(" · ")+" · "+hms(Date.now()),"good");
     resetForm();
   }catch(e){
     note("Senden fehlgeschlagen ("+e.message+"). Internetverbindung prüfen und nochmal versuchen.");
@@ -606,7 +634,7 @@ function onAdminMsg(p,m){
   const ts=(m.time||Date.now()/1000)*1000;
   const who=()=>{
     if(!p.cid) return;
-    const f=String(p.fzg||"").trim().slice(0,60);
+    const f=String(p.reg||p.fzg||"").trim().slice(0,60);
     r.devs[p.cid]={name:String(p.name||"?").slice(0,40),fzg:f||"?",seen:ts};
     if(f && !lists("fzg").includes(f)){ A.custom.fzg.push(f); renderDevs(); cfgSoon(); }
   };
@@ -632,12 +660,9 @@ function renderDevs(){
   const by={};
   Object.values(r.devs).forEach(d=>{ (by[d.fzg]=by[d.fzg]||[]).push(d); });
   const names=[...new Set(lists("fzg").concat(Object.keys(by)))].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
-  if(!names.length){ box.appendChild(el("div","empty","Noch keine Fahrzeuge – unten hinzufügen, oder Zuschauer legen beim Anmelden eins an.")); return; }
+  if(!names.length){ box.appendChild(el("div","empty","Noch keine Fahrzeuge – unten hinzufügen, oder Zuschauer legen beim Anmelden eins an.")); renderUnits(); return; }
   names.forEach(f=>{
-    const on=sel.fzg.has(f);
-    const row=el("div","veh"+(on?" on":""));
-    row.tabIndex=0; row.setAttribute("role","checkbox"); row.setAttribute("aria-checked",on);
-    row.appendChild(el("span","chk",on?"✓":""));
+    const row=el("div","veh");
     row.appendChild(el("span","vn",f));
     const crew=by[f]||[];
     row.appendChild(el("span","crew"+(crew.length?"":" none"),crew.length?crew.map(d=>d.name).join(", "):"keine Besatzung angemeldet"));
@@ -653,11 +678,53 @@ function renderDevs(){
       const last=Math.max(...crew.map(d=>d.seen));
       row.appendChild(el("span","seen","zuletzt gemeldet "+hm(last)+(vs?(" · "+fmsLabel(vs.st)+" ("+vs.by+")"):"")));
     }
-    const toggle=()=>{ if(sel.fzg.has(f)) sel.fzg.delete(f); else sel.fzg.add(f); renderDevs(); };
-    row.onclick=toggle;
-    row.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } };
     box.appendChild(row);
   });
+  // Auswahl nur neu zeichnen, wenn sich Personen/Fahrzeuge geändert haben (sonst klappt ein offenes Dropdown zu)
+  const k=JSON.stringify([Object.entries(r.devs).map(([c,d])=>[c,d.name,d.fzg]),lists("fzg")]);
+  if(k!==unitsKey){ unitsKey=k; renderUnits(); }
+}
+let unitsKey="";
+
+/* --- Besatzungen für den Alarm: Fahrzeug + Leiter + Helfer --- */
+let units=[{fzg:"",l:"",h:""}];
+const person = cid => R().devs[cid];
+function allFzg(){ const r=R(); return [...new Set(lists("fzg").concat(Object.values(r.devs).map(d=>d.fzg)))].filter(f=>f&&f!=="?").sort((a,b)=>a.localeCompare(b,"de",{numeric:true})); }
+function renderUnits(){
+  const box=$("#units"); if(!box) return; box.innerHTML="";
+  const devs=R().devs;
+  const people=Object.entries(devs).sort((a,b)=>a[1].name.localeCompare(b[1].name,"de"));
+  const used=new Set(); units.forEach(u=>{ if(u.l)used.add(u.l); if(u.h)used.add(u.h); });
+  units.forEach((u,i)=>{
+    const c=el("div","unit"+(u.l&&u.fzg?" ok":""));
+    const h=el("div","unit-h"); h.appendChild(el("span",null,"Fahrzeug "+(i+1)));
+    if(units.length>1){ const x=el("button",null,"✕ entfernen"); x.onclick=()=>{ units.splice(i,1); renderUnits(); }; h.appendChild(x); }
+    c.appendChild(h);
+    const g=el("div","grid");
+    const mkSel=(label,val,opts,onch,first)=>{
+      const w=el("div"); const id="u"+i+label; const lb=el("label",null,label); lb.htmlFor=id; w.appendChild(lb);
+      const s=el("select"); s.id=id; s.appendChild(new Option(first,""));
+      opts.forEach(([v,t,dis])=>{ const o=new Option(t,v); if(dis)o.disabled=true; s.appendChild(o); });
+      s.value=val; s.onchange=()=>onch(s.value); w.appendChild(s); g.appendChild(w);
+    };
+    const pOpts=(self)=>{
+      const o=people.map(([cid,d])=>[cid,d.name+" ("+d.fzg+")",used.has(cid)&&cid!==self]);
+      if(self && !devs[self]) o.unshift([self,(u.names&&u.names[self]||"?")+" (nicht verbunden)",false]);
+      return o;
+    };
+    mkSel("Leiter",u.l,pOpts(u.l),v=>{ u.l=v; if(v&&devs[v]){ u.fzg=devs[v].fzg; (u.names=u.names||{})[v]=devs[v].name; } if(u.h===v)u.h=""; renderUnits(); },"– Leiter wählen –");
+    mkSel("Helfer",u.h,pOpts(u.h),v=>{ u.h=v; if(v&&devs[v]) (u.names=u.names||{})[v]=devs[v].name; renderUnits(); },"– kein Helfer –");
+    const fz=allFzg(); if(u.fzg&&!fz.includes(u.fzg)) fz.unshift(u.fzg);
+    mkSel("Fahrzeug",u.fzg,fz.map(f=>[f,f,false]),v=>{ u.fzg=v; renderUnits(); },"– Fahrzeug –");
+    c.appendChild(g);
+    box.appendChild(c);
+  });
+  if(!people.length) box.insertBefore(el("div","empty","Noch niemand angemeldet – die Zuschauer müssen sich erst mit Name und Fahrzeug anmelden."),box.firstChild);
+}
+$("#btnUnitAdd").onclick=()=>{ units.push({fzg:"",l:"",h:""}); renderUnits(); };
+function unitsForAlarm(){
+  const devs=R().devs, nm=(u,cid)=>(devs[cid]&&devs[cid].name)||(u.names&&u.names[cid])||"?";
+  return units.filter(u=>u.l||u.h||u.fzg).map(u=>({fzg:u.fzg, l:u.l?{cid:u.l,name:nm(u,u.l)}:null, h:u.h?{cid:u.h,name:nm(u,u.h)}:null}));
 }
 
 /* --- Protokoll --- */
@@ -680,6 +747,8 @@ function renderLog(){
       v.appendChild(el("b",null,f+" "));
       const st=e.st[f];
       v.appendChild(el("span","badge"+(st?(" s"+st.st):""),st?("Status "+st.st+" · "+hm(st.ts)):"kein Status"));
+      const un=(d.units||[]).find(x=>x.fzg===f);
+      if(un) v.appendChild(el("div","hist","Leiter: "+(un.l?un.l.name:"–")+" · Helfer: "+(un.h?un.h.name:"–")));
       const acks=e.acks.filter(a=>a.fzg===f);
       v.appendChild(el("div","hist",acks.length?("Quittiert: "+acks.map(a=>a.name+" "+hm(a.ts)).join(", ")):"noch nicht quittiert"));
       const hs=e.hist.filter(x=>x.fzg===f);
@@ -732,7 +801,7 @@ function adminStop(){ if(aEs){aEs.close();aEs=null;} }
 const VKEY="leitstelle-viewer-v2";
 const V = Object.assign({cid:"",name:"",fzg:""}, jGet(VKEY,{}));
 if(!V.cid){ V.cid=rid(10); jSet(VKEY,{cid:V.cid,name:V.name,fzg:V.fzg}); }
-V.cur=null; V.st=""; V.lastId=""; V.es=null; V.wl=null; V.seen=new Set();
+V.cur=null; V.curFzg=""; V.st=""; V.lastId=""; V.es=null; V.wl=null; V.seen=new Set();
 const vSave=()=>jSet(VKEY,{cid:V.cid,name:V.name,fzg:V.fzg});
 
 async function viewerSetup(){
@@ -800,13 +869,19 @@ function onViewerMsg(p,m){
   if(V.seen.has(m.id)) return; V.seen.add(m.id);
   const age=Date.now()-(m.time||0)*1000;
   if(p.t==="alarm"){
-    if(!p.d||!Array.isArray(p.d.fzg)||!p.d.fzg.includes(V.fzg)) return;
-    if(age>MAX_AGE_MS) return;
-    V.cur=p.eid; V.st="";
-    showAlarm(p.d,false);
+    if(!p.d||age>MAX_AGE_MS) return;
+    let mine=null;
+    if(Array.isArray(p.d.units)){
+      for(const u of p.d.units){
+        if(u.l&&u.l.cid===V.cid){ mine={role:"LEITER",fzg:u.fzg}; break; }
+        if(u.h&&u.h.cid===V.cid){ mine={role:"HELFER",fzg:u.fzg}; break; }
+      }
+    } else if(Array.isArray(p.d.fzg)&&p.d.fzg.includes(V.fzg)) mine={role:"BESATZUNG",fzg:V.fzg};
+    if(!mine) return;                       // nur Leiter + Helfer werden alarmiert
+    V.cur=p.eid; V.curFzg=mine.fzg; V.st="";
+    showAlarm(p.d,false,mine);
   }
   else if(p.t==="cancel"){
-    if(!Array.isArray(p.fzg)||!p.fzg.includes(V.fzg)) return;
     if(V.cur!==p.eid || !$("#alarm").classList.contains("show")) return;
     showCancel();
   }
@@ -815,7 +890,7 @@ function onViewerMsg(p,m){
     setTimeout(()=>sendV({t:"hello"}).catch(()=>{}), 300+Math.random()*3000);
   }
   else if(p.t==="st"){
-    if(p.fzg!==V.fzg || p.eid!==V.cur) return;
+    if(p.fzg!==V.curFzg || p.eid!==V.cur) return;
     if(V.st===p.st) return;
     V.st=p.st; markFms();
     if((p.st==="1"||p.st==="2") && $("#alarm").classList.contains("show")){
@@ -840,7 +915,7 @@ $("#a_ack").onclick=()=>{
   $("#a_fms").style.display="block";
   $("#a_close").style.display="block";
   markFms();
-  sendV({t:"ack",eid:V.cur}).catch(()=>{});
+  sendV({t:"ack",eid:V.cur,fzg:V.curFzg,reg:V.fzg}).catch(()=>{});
 };
 (function buildFms(){
   const box=$("#fmsBtns");
@@ -850,7 +925,7 @@ $("#a_ack").onclick=()=>{
     b.onclick=()=>{
       if(V.st===f.s) return;           // gleicher Status → nichts senden, Zeit bleibt
       V.st=f.s; markFms();
-      sendV({t:"st",eid:V.cur,st:f.s}).catch(()=>{});
+      sendV({t:"st",eid:V.cur,st:f.s,fzg:V.curFzg,reg:V.fzg}).catch(()=>{});
       if(f.s==="1"||f.s==="2") setTimeout(()=>{ if(V.st===f.s){ hideAlarm(); V.cur=null; } },1500);
     };
     box.appendChild(b);
