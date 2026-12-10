@@ -161,7 +161,7 @@ button:disabled{opacity:.5}
     <input id="vName" maxlength="40" placeholder="z. B. Max Mustermann" autocomplete="name">
     <label for="vFzg" style="margin-top:12px">Dein Fahrzeug</label>
     <select id="vFzg"></select>
-    <input id="vFzgC" placeholder="Fahrzeug / Kennung" style="display:none;margin-top:6px">
+    <input id="vFzgC" placeholder="Neues Fahrzeug, z. B. RTW 1/83-1" style="display:none;margin-top:6px">
     <div class="hint" id="vFzgHint">Lade Fahrzeugliste …</div>
   </section>
   <button class="big" id="vGo">Alarmbereit melden</button>
@@ -293,27 +293,14 @@ button:disabled{opacity:.5}
    STANDARDLISTEN – eigene Einträge werden zusätzlich im Browser gespeichert
    ========================================================= */
 const DEF = {
-  stw: [
-    "RD 1 – Sturz / leichte Verletzung","RD 1 – Allgemeinerkrankung","RD 1 – Hilflose Person","RD 1 – Bauchschmerz",
-    "RD 1 – Rückenschmerz","RD 1 – Kreislaufprobleme","RD 1 – Fieber / Infekt","RD 1 – Krankentransport",
-    "RD 2 – Bewusstlosigkeit","RD 2 – Atemnot","RD 2 – Brustschmerz","RD 2 – Schlaganfall","RD 2 – Krampfanfall",
-    "RD 2 – Synkope","RD 2 – Herzrhythmusstörung","RD 2 – Hypertensive Krise","RD 2 – Unterzuckerung",
-    "RD 2 – Allergische Reaktion","RD 2 – Starke Blutung","RD 2 – Verkehrsunfall","RD 2 – Sturz aus Höhe",
-    "RD 2 – Polytrauma","RD 2 – Arbeitsunfall","RD 2 – Reanimation","RD 2 – Vergiftung","RD 2 – Verbrennung",
-    "RD 2 – Stromunfall","RD 2 – Ertrinkungsunfall","RD 2 – Hitze / Unterkühlung","RD 2 – Kindernotfall",
-    "RD 2 – Geburt","RD 2 – Psychiatrischer Notfall","MANV"
-  ],
+  stw: [],   // keine Vorgaben – Stichworte legst du als Admin selbst an
   obj: [
     "Einfamilienhaus","Mehrfamilienhaus","Wohnung (Hochhaus)","Pflegeheim","Arztpraxis","Krankenhaus","Supermarkt",
     "Schule / Kita","Arbeitsplatz / Betrieb","Baustelle","Landwirtschaftlicher Betrieb","Öffentliche Straße",
     "Autobahn / Bundesstraße","Bahnhof / ÖPNV","Sporthalle / Sportplatz","Freibad / See","Gaststätte","Hotel",
     "Veranstaltung","Park / Freifläche","Wald / Feldweg"
   ],
-  fzg: [
-    "RTW 1/83-1","RTW 1/83-2","RTW 1/83-3","NEF 1/82-1","NEF 1/82-2","KTW 1/85-1","KTW 1/85-2","ITW 1/84-1",
-    "RTH Christoph 1","HvO / First Responder","OrgL","LNA","KIT / PSNV","Bergwacht","Wasserrettung (DLRG)",
-    "Feuerwehr (HLF)","Polizei"
-  ],
+  fzg: [],   // keine Vorgaben – Fahrzeuge legen Admin oder Zuschauer an
   bes: [
     "Polizei auf Anfahrt","Feuerwehr auf Anfahrt","Notarzt nachgefordert","Schlüssel beim Nachbarn / Tür wird geöffnet",
     "Tür verschlossen","Hund im Haus","Menschenmenge vor Ort","Enge Zufahrt","Treppenhaus eng","Kein Aufzug",
@@ -496,8 +483,12 @@ const sel={stw:new Set(),obj:new Set(),fzg:new Set(),bes:new Set()};
 let sig="mit", aEs=null;
 
 const lists = g => DEF[g].concat(A.custom[g].filter(x=>!DEF[g].includes(x)));
+const EMPTY={stw:"Noch keine Stichworte – unten eigenes hinzufügen.",
+  fzg:"Noch keine Fahrzeuge – unten hinzufügen, oder Zuschauer legen beim Anmelden eins an.",
+  obj:"Noch keine Objekte – unten hinzufügen.",bes:"Noch keine Besonderheiten – unten hinzufügen."};
 function renderGroup(g){
   const box=$("#"+g); box.innerHTML="";
+  if(!lists(g).length){ box.appendChild(el("div","empty",EMPTY[g])); return; }
   for(const t of lists(g)){
     const own=!DEF[g].includes(t);
     const c=el("div","chip"+(sel[g].has(t)?" on":"")+(own?" own":""));
@@ -593,7 +584,9 @@ async function ping(){
   try{ await publish({t:"ping",fzg:lists("fzg")}); lastPing=Date.now(); }
   catch(e){ toast("Aktualisieren fehlgeschlagen: "+e.message); }
 }
-function pingSoon(){ clearTimeout(pingT); pingT=setTimeout(ping,1500); }
+function pingSoon(){ cfgSoon(); }
+let cfgT=null;
+function cfgSoon(){ clearTimeout(cfgT); cfgT=setTimeout(()=>publish({t:"cfg",fzg:lists("fzg")}).catch(()=>{}),2000); }
 $("#btnPing").onclick=()=>{
   if(Date.now()-lastPing<5000){ toast("Bitte ein paar Sekunden warten."); return; }
   const r=R(); r.devs={}; saveA(); renderDevs(); ping();
@@ -608,7 +601,12 @@ function applyStatus(map,fzg,st,ts,by){
 function onAdminMsg(p,m){
   const r=R(); r.lastId=m.id;
   const ts=(m.time||Date.now()/1000)*1000;
-  const who=()=>{ if(p.cid){ r.devs[p.cid]={name:String(p.name||"?").slice(0,40),fzg:String(p.fzg||"?").slice(0,60),seen:ts}; } };
+  const who=()=>{
+    if(!p.cid) return;
+    const f=String(p.fzg||"").trim().slice(0,60);
+    r.devs[p.cid]={name:String(p.name||"?").slice(0,40),fzg:f||"?",seen:ts};
+    if(f && !lists("fzg").includes(f)){ A.custom.fzg.push(f); renderGroup("fzg"); cfgSoon(); }
+  };
   if(p.t==="hello"){ who(); }
   else if(p.t==="bye"){ delete r.devs[p.cid]; }
   else if(p.t==="ack"){
@@ -706,7 +704,7 @@ function adminStart(){
 }
 function adminConnect(){
   if(aEs) aEs.close();
-  aEs=openStream(R().lastId,onAdminMsg,on=>{ $("#admConn").textContent=on?"● Verbunden – Rückmeldungen kommen live":"○ Keine Verbindung – verbinde neu …"; $("#admConn").style.color=on?"#3fb950":"#d29922"; });
+  aEs=openStream(R().lastId||"12h",onAdminMsg,on=>{ $("#admConn").textContent=on?"● Verbunden – Rückmeldungen kommen live":"○ Keine Verbindung – verbinde neu …"; $("#admConn").style.color=on?"#3fb950":"#d29922"; });
 }
 function adminStop(){ if(aEs){aEs.close();aEs=null;} }
 
@@ -723,24 +721,28 @@ async function viewerSetup(){
   showOnly("#vsetup");
   $("#vName").value=V.name||"";
   $("#vMsg").textContent="";
-  fillFzg(DEF.fzg,true);
+  fillFzg([]);
   $("#vFzgHint").textContent="Lade Fahrzeugliste der Leitstelle …";
   try{
     const r=await fetch(NTFY+topic()+"/json?poll=1&since=12h");
     const txt=await r.text();
-    let list=null;
-    txt.split("\n").forEach(line=>{ try{ const m=JSON.parse(line); const p=JSON.parse(m.message); if(p.t==="ping"&&Array.isArray(p.fzg)) list=p.fzg; }catch(e){} });
-    if(list&&list.length){ fillFzg(list,false); $("#vFzgHint").textContent="Fahrzeugliste von der Leitstelle übernommen."; }
-    else $("#vFzgHint").textContent="Noch keine Liste von der Leitstelle – Standardliste.";
-  }catch(e){ $("#vFzgHint").textContent="Fahrzeugliste konnte nicht geladen werden – Standardliste."; }
+    let list=[]; const extra=[];
+    txt.split("\n").forEach(line=>{ try{ const m=JSON.parse(line); const p=JSON.parse(m.message);
+      if((p.t==="ping"||p.t==="cfg")&&Array.isArray(p.fzg)) list=p.fzg.slice();
+      if(p.t==="hello"&&p.fzg) extra.push(String(p.fzg)); }catch(e){} });
+    extra.forEach(f=>{ if(!list.includes(f)) list.push(f); });
+    fillFzg(list);
+    $("#vFzgHint").textContent=list.length?"Fahrzeug auswählen oder neues anlegen.":"Noch keine Fahrzeuge angelegt – trag dein Fahrzeug ein.";
+  }catch(e){ fillFzg([]); $("#vFzgHint").textContent="Fahrzeugliste konnte nicht geladen werden – trag dein Fahrzeug ein."; }
 }
 function fillFzg(list){
   const s=$("#vFzg");
   s.innerHTML="";
   s.appendChild(new Option("– bitte wählen –",""));
   list.forEach(f=>s.appendChild(new Option(f,f)));
-  s.appendChild(new Option("✎ Anderes Fahrzeug …","__c"));
-  if(V.fzg){
+  s.appendChild(new Option("✎ Neues Fahrzeug anlegen …","__c"));
+  if(!list.length && !V.fzg){ s.value="__c"; $("#vFzgC").style.display="block"; }
+  else if(V.fzg){
     if(list.includes(V.fzg)){ s.value=V.fzg; $("#vFzgC").style.display="none"; }
     else { s.value="__c"; $("#vFzgC").value=V.fzg; $("#vFzgC").style.display="block"; }
   }

@@ -9,7 +9,7 @@ Simulierte Leitstellen-Alarmierung für Rettungsdienst-Übungen. **Nur für Übu
 1. Seite öffnen, **Raum-Code** festlegen (Admin und Zuschauer brauchen denselben).
 2. **Zuschauer:** Name eingeben, Fahrzeug wählen → „Alarmbereit melden“. Alarmiert wird nur, wenn das eigene Fahrzeug im Einsatz ausgewählt ist. Nach dem Quittieren: FMS-Status 3/4/7/8/1/2 senden.
 3. **Admin:** sieht alle angemeldeten Fahrzeuge mit Besatzung und Status, alarmiert Einsätze, sieht Quittierungen und Status live, kann Einsätze abbrechen oder erneut senden (Einsatzprotokoll).
-   Eigene Stichworte, Fahrzeuge, Objekte und Besonderheiten bleiben im Browser des Admin-Geräts gespeichert (✕ zum Löschen).
+   Stichworte und Fahrzeuge gibt es keine vorgegebenen: der Admin legt sie an, Zuschauer können beim Anmelden ein neues Fahrzeug anlegen – es landet automatisch in der Admin-Liste. Alles bleibt im Browser des Admin-Geräts gespeichert (✕ zum Löschen).
 
 Mehrere Zuschauer auf demselben Fahrzeug = eine Besatzung: alle werden alarmiert und können quittieren; sendet jemand denselben Status nochmal, bleibt die Uhrzeit des ersten.
 
