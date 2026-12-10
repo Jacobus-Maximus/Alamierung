@@ -7,9 +7,11 @@ Simulierte Leitstellen-Alarmierung für Rettungsdienst-Übungen. **Nur für Übu
 ## So funktioniert's
 
 1. Seite öffnen, **Raum-Code** festlegen (Admin und Zuschauer brauchen denselben).
-2. **Admin / Leitstelle:** Einsatz zusammenstellen (oder Szenario-Vorlage), **Alarm senden**.
-   Über „Zuschauer-Link teilen“ bekommen die anderen einen Link mit vorausgefülltem Raum-Code.
-3. **Zuschauer / Fahrzeug:** zeigt „ALARMBEREIT“ und wartet. Kommt ein Alarm, erscheint sofort die rot blinkende Alarmanzeige mit Piepton.
+2. **Zuschauer:** Name eingeben, Fahrzeug wählen → „Alarmbereit melden“. Alarmiert wird nur, wenn das eigene Fahrzeug im Einsatz ausgewählt ist. Nach dem Quittieren: FMS-Status 3/4/7/8/1/2 senden.
+3. **Admin:** sieht alle angemeldeten Fahrzeuge mit Besatzung und Status, alarmiert Einsätze, sieht Quittierungen und Status live, kann Einsätze abbrechen oder erneut senden (Einsatzprotokoll).
+   Eigene Stichworte, Fahrzeuge, Objekte und Besonderheiten bleiben im Browser des Admin-Geräts gespeichert (✕ zum Löschen).
+
+Mehrere Zuschauer auf demselben Fahrzeug = eine Besatzung: alle werden alarmiert und können quittieren; sendet jemand denselben Status nochmal, bleibt die Uhrzeit des ersten.
 
 Die Übertragung läuft über den kostenlosen Push-Dienst [ntfy.sh](https://ntfy.sh) (kein Account nötig).
 Wer den Raum-Code kennt, kann mitlesen – also keine echten Patientendaten eintragen.
@@ -22,4 +24,4 @@ Wer den Raum-Code kennt, kann mitlesen – also keine echten Patientendaten eint
 
 ## Anpassen
 
-Auswahllisten (Stichworte, Fahrzeuge, Objekte, Besonderheiten, Szenarien) stehen im `CONFIG`-Block am Anfang des `<script>` in `index.html`.
+Standardlisten stehen im `DEF`-Block am Anfang des `<script>` in `index.html`.

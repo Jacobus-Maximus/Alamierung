@@ -7,71 +7,109 @@
 <meta name="theme-color" content="#10141a">
 <title>Leitstelle Alarmierung</title>
 <style>
-:root{--bg:#10141a;--card:#1b222c;--field:#0e1319;--line:#2d3744;--txt:#eef2f6;--mut:#9aa7b6;--red:#d6221f;--acc:#2f81f7;--ok:#2ea043;color-scheme:dark}
+:root{--bg:#10141a;--card:#1b222c;--field:#0e1319;--line:#2d3744;--txt:#eef2f6;--mut:#9aa7b6;--red:#d6221f;--acc:#2f81f7;--ok:#2ea043;--warn:#d29922;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header{background:var(--red);color:#fff;font-weight:700;font-size:20px;letter-spacing:.5px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header small{display:block;font-weight:400;opacity:.85;font-size:13px}
-main{max-width:900px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+main,.pane{max-width:900px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+section,details.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
 h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+details.sec>summary{cursor:pointer;list-style:none;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"▾";font-size:16px;transition:transform .15s}
+details.sec[open]>summary::after{transform:rotate(180deg)}
+details.sec[open]>summary{margin-bottom:12px}
+.sum-info{font-size:12px;text-transform:none;letter-spacing:0;color:var(--acc);margin-left:auto;margin-right:8px;font-weight:400}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid>*{min-width:0}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
 label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+.sub{font-size:13px;color:var(--mut);margin:14px 0 6px}
 select,input,textarea{width:100%;background:var(--field);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
 textarea{min-height:80px;resize:vertical}
-select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible,.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.cust{margin-top:6px;display:none}
+select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible,.chip:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--field);color:var(--txt);border-radius:999px;padding:10px 14px;font-size:15px;cursor:pointer;user-select:none}
+.chip{border:1px solid var(--line);background:var(--field);color:var(--txt);border-radius:999px;padding:10px 14px;font-size:15px;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:8px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.own{border-style:dashed}
+.chip .x{font-size:13px;opacity:.7;padding:2px 4px;margin:-4px -6px -4px 0;border-radius:6px}
+.chip .x:hover{opacity:1;background:rgba(255,255,255,.15)}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{min-width:0}
 button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var(--line);color:var(--txt);cursor:pointer}
+button:disabled{opacity:.5}
 .add button{white-space:nowrap}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;padding:14px;border:1px solid var(--line);background:var(--field)}
 .seg button.on.mit{background:var(--red);border-color:var(--red);color:#fff}
 .seg button.on.ohne{background:var(--ok);border-color:var(--ok);color:#fff}
 .bar{display:flex;gap:10px;flex-wrap:wrap}
-.bar button{flex:1;min-width:140px;padding:16px;font-weight:700}
+.bar button{flex:1;min-width:120px;padding:14px;font-weight:700}
 .send{background:var(--red)!important;color:#fff}
 .prev{background:var(--acc)!important;color:#fff}
+.small{padding:8px 12px;font-size:14px}
 #msg{display:none;margin-top:10px;border-radius:10px;padding:10px 12px;font-size:14px}
-#msg.warn{background:#5a3b00;border:1px solid #a86b00;color:#ffd998}
-#msg.good{background:#0f3a1a;border:1px solid #2ea043;color:#b6f0c2}
+.warnbox{background:#5a3b00;border:1px solid #a86b00;color:#ffd998}
+.goodbox{background:#0f3a1a;border:1px solid #2ea043;color:#b6f0c2}
 .hint{font-size:13px;color:var(--mut);margin-top:6px}
 .roominfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .roominfo b{font-size:22px;letter-spacing:2px}
+.empty{color:var(--mut);font-size:14px;padding:6px 0}
+
+/* Geräte / Fahrzeuge */
+.veh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;flex-wrap:wrap}
+.veh .vn{font-weight:800;min-width:110px}
+.veh .crew{flex:1;min-width:120px;color:var(--txt)}
+.veh .seen{font-size:12px;color:var(--mut);width:100%}
+.badge{display:inline-block;padding:4px 10px;border-radius:8px;font-weight:800;font-size:14px;background:#2d3744;color:#fff;white-space:nowrap}
+.s1,.s2{background:#1f6f33}.s3{background:#b36b00}.s4{background:#b3140f}.s7{background:#7a2fb3}.s8{background:#1f5fb3}
+
+/* Protokoll */
+.log{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.log.cx{opacity:.65}
+.log-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.log-t{font-weight:800;font-size:17px;margin:4px 0 2px;white-space:pre-line}
+.log-a{font-size:14px;color:var(--mut);margin-bottom:8px}
+.log-v{border-top:1px solid var(--line);padding:8px 0 4px;font-size:14px}
+.log-v b{display:inline-block;min-width:100px}
+.log-v .hist{font-size:12px;color:var(--mut);margin-top:3px}
+.log .bar{margin-top:8px}
+.log .bar button{min-width:100px;padding:10px;font-size:14px}
+.cxl{color:#ff8a80;font-weight:700}
 
 /* Rollenauswahl */
-#role{max-width:560px;margin:0 auto;padding:24px 16px}
+#role{max-width:560px}
 .rolebtn{display:block;width:100%;padding:26px 18px;margin-top:14px;font-size:22px;font-weight:800;border-radius:16px;text-align:left}
 .rolebtn small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:4px}
 .rolebtn.admin{background:var(--red);color:#fff}
 .rolebtn.view{background:var(--ok);color:#fff}
+#vsetup{max-width:560px}
+.big{width:100%;padding:20px;font-size:20px;font-weight:800;background:var(--ok);color:#fff;border-radius:14px;margin-top:6px}
 
 /* Zuschauer: Alarmbereit */
 #standby{position:fixed;inset:0;background:#07130b;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:40}
 #standby.show{display:flex}
 .ready{font-size:clamp(44px,12vw,110px);font-weight:900;letter-spacing:4px;color:#3fb950;line-height:1}
-.ready.off{color:#d29922}
-.st{margin-top:18px;font-size:16px;color:var(--mut);display:flex;align-items:center;gap:8px;justify-content:center}
-.dot{width:12px;height:12px;border-radius:50%;background:#d29922}
+.ready.off{color:var(--warn)}
+.sb-who{margin-top:16px;font-size:20px;font-weight:700}
+.st{margin-top:12px;font-size:16px;color:var(--mut);display:flex;align-items:center;gap:8px;justify-content:center}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--warn)}
 .dot.on{background:#3fb950;animation:pu 2s infinite}
 @keyframes pu{0%,100%{opacity:1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
 .sb-room{margin-top:6px;font-size:14px;color:var(--mut)}
-.sb-btns{display:flex;gap:10px;margin-top:36px;flex-wrap:wrap;justify-content:center}
+.sb-btns{display:flex;gap:10px;margin-top:32px;flex-wrap:wrap;justify-content:center}
 .sb-btns button{padding:12px 18px;background:#1b222c}
 .sb-hint{margin-top:22px;font-size:13px;color:var(--mut);max-width:420px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:#5a3b00;color:#ffd998;border:1px solid #a86b00;padding:10px 14px;border-radius:10px;z-index:80;display:none;font-size:14px;max-width:90vw}
 
 /* Alarmansicht */
 #alarm{position:fixed;inset:0;background:#b3140f;color:#fff;overflow:auto;z-index:50;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #alarm.show{display:block}
 #alarm.flash{animation:fl 1s steps(2,jump-none) infinite}
+#alarm.cancelled{background:#3a3f47}
 @keyframes fl{0%{background:#b3140f}50%{background:#7d0b08}100%{background:#b3140f}}
 @media(prefers-reduced-motion:reduce){#alarm.flash{animation:none}}
 .a-wrap{max-width:900px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -86,26 +124,49 @@ button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var
 @media(max-width:640px){.a-cols{grid-template-columns:1fr}}
 .a-sig{display:inline-block;padding:6px 14px;border-radius:8px;font-weight:800;font-size:22px;background:#fff;color:#b3140f}
 .a-sig.ohne{color:#1c6b2c}
-.a-btns{display:flex;gap:10px;margin-top:14px}
+.a-btns{display:flex;gap:10px;margin:14px 0}
 .a-btns button{flex:1;padding:18px;font-size:18px;font-weight:700;background:#fff;color:#8a0f0b}
 .a-btns button.sec{background:rgba(0,0,0,.35);color:#fff}
 #sndhint{display:none;background:#fff;color:#8a0f0b;border-radius:10px;padding:12px;margin-bottom:12px;font-weight:700;text-align:center}
+#a_cancel{display:none;background:#fff;color:#3a3f47;border-radius:12px;padding:18px;margin-bottom:14px;text-align:center;font-size:28px;font-weight:900;letter-spacing:2px}
+#a_fms{display:none;margin:4px 0 16px}
+#a_fms .lbl{font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.8;margin-bottom:6px}
+.fms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fms button{background:rgba(0,0,0,.35);color:#fff;padding:12px 6px;font-weight:800;font-size:15px;line-height:1.15;border:2px solid transparent}
+.fms button big{display:block;font-size:28px}
+.fms button.cur{background:#fff;color:#8a0f0b;border-color:#fff}
 </style>
 </head>
 <body>
 <header id="hdr">LEITSTELLE – Alarmierung<small>Simulation · nur für Übungszwecke</small></header>
 
 <!-- ============ Rollenauswahl ============ -->
-<div id="role">
+<div id="role" class="pane">
   <section>
     <h2>Raum-Code</h2>
     <label for="room">Admin und Zuschauer müssen denselben Code verwenden</label>
     <input id="room" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
     <div class="hint">Nur Buchstaben, Ziffern, - und _. Nimm einen Code, den Fremde nicht erraten.</div>
   </section>
-  <button class="rolebtn admin" id="goAdmin">Admin / Leitstelle<small>Einsätze zusammenstellen und alarmieren</small></button>
+  <button class="rolebtn admin" id="goAdmin">Admin / Leitstelle<small>Einsätze alarmieren, Rückmeldungen sehen</small></button>
   <button class="rolebtn view" id="goView">Zuschauer / Fahrzeug<small>Wartet alarmbereit und piept bei Alarm</small></button>
   <div id="roleMsg" class="hint" style="color:#ffd998"></div>
+</div>
+
+<!-- ============ Zuschauer: Einrichtung ============ -->
+<div id="vsetup" class="pane" style="display:none">
+  <section>
+    <h2>Anmelden</h2>
+    <label for="vName">Dein Name</label>
+    <input id="vName" maxlength="40" placeholder="z. B. Max Mustermann" autocomplete="name">
+    <label for="vFzg" style="margin-top:12px">Dein Fahrzeug</label>
+    <select id="vFzg"></select>
+    <input id="vFzgC" placeholder="Fahrzeug / Kennung" style="display:none;margin-top:6px">
+    <div class="hint" id="vFzgHint">Lade Fahrzeugliste …</div>
+  </section>
+  <button class="big" id="vGo">Alarmbereit melden</button>
+  <div class="bar" style="margin-top:12px"><button id="vBack">Zurück</button></div>
+  <div id="vMsg" class="hint" style="color:#ffd998"></div>
 </div>
 
 <!-- ============ Admin ============ -->
@@ -114,76 +175,92 @@ button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var
     <div class="roominfo">
       <div><label>Raum</label><b id="admRoom"></b></div>
       <div class="bar" style="flex:1;justify-content:flex-end">
-        <button id="btnShare">Zuschauer-Link teilen</button>
-        <button id="btnRole1">Rolle wechseln</button>
+        <button id="btnShare" class="small">Zuschauer-Link teilen</button>
+        <button id="btnRole1" class="small">Rolle wechseln</button>
       </div>
     </div>
+    <div class="hint" id="admConn">Verbinde …</div>
   </section>
 
   <section>
-    <h2>Szenario-Vorlagen (füllt alles vor)</h2>
-    <div class="chips" id="scen"></div>
-  </section>
-
-  <section>
-    <h2>Einsatzstichwort</h2>
-    <div class="chips" id="stw"></div>
-    <div class="add"><input id="stwNew" placeholder="Eigenes Stichwort"><button data-add="stw">+ Hinzufügen</button></div>
+    <div class="roominfo" style="margin-bottom:10px">
+      <h2 style="margin:0">Fahrzeuge &amp; Besatzungen</h2>
+      <button id="btnPing" class="small">Aktualisieren</button>
+    </div>
+    <div id="devs"></div>
   </section>
 
   <section>
     <h2>Einsatz</h2>
-    <div class="grid" id="f_einsatz"></div>
-  </section>
-
-  <section>
-    <h2>Beteiligte Personen</h2>
     <div class="grid">
-      <div><label for="pat">Patient</label><input id="pat" placeholder="z. B. Herr Müller, ca. 70 J."></div>
-      <div><label for="anr">Anrufer</label><input id="anr" placeholder="z. B. Ehefrau, Tel. 0151 …"></div>
+      <div><label for="nr">Einsatznummer (zählt automatisch)</label><input id="nr"></div>
+      <div><label for="adr">Adresse / Einsatzort genau</label><input id="adr" placeholder="z. B. Musterstraße 12, 3. OG links"></div>
     </div>
+    <div class="sub">Einsatzstichwort</div>
+    <div class="chips" id="stw"></div>
+    <div class="add"><input id="stwNew" placeholder="Eigenes Stichwort"><button data-add="stw">+ Hinzufügen</button></div>
+    <div class="sub">Einsatzort / Objekt</div>
+    <div class="chips" id="obj"></div>
+    <div class="add"><input id="objNew" placeholder="Eigenes Objekt"><button data-add="obj">+ Hinzufügen</button></div>
   </section>
 
   <section>
     <h2>Rettungsmittel</h2>
     <div class="chips" id="fzg"></div>
     <div class="add"><input id="fzgNew" placeholder="Eigenes Fahrzeug / Kennung"><button data-add="fzg">+ Hinzufügen</button></div>
-  </section>
-
-  <section>
-    <h2>Anfahrt</h2>
+    <div class="sub">Anfahrt</div>
     <div class="seg" id="sig">
       <button class="mit" data-v="mit">Mit Sondersignal</button>
       <button class="ohne" data-v="ohne">Ohne Sondersignal</button>
     </div>
   </section>
 
-  <section>
-    <h2>Besonderheiten</h2>
+  <details class="sec" id="dPers">
+    <summary>Beteiligte Personen <span class="sum-info" id="iPers"></span></summary>
+    <div class="grid">
+      <div><label for="pat">Patient</label><input id="pat" placeholder="z. B. Herr Müller, ca. 70 J."></div>
+      <div><label for="anr">Anrufer</label><input id="anr" placeholder="z. B. Ehefrau, Tel. 0151 …"></div>
+    </div>
+  </details>
+
+  <details class="sec" id="dBes">
+    <summary>Besonderheiten <span class="sum-info" id="iBes"></span></summary>
     <div class="chips" id="bes"></div>
     <div class="add"><input id="besNew" placeholder="Eigene Besonderheit"><button data-add="bes">+ Hinzufügen</button></div>
-    <div style="margin-top:12px"><label for="txt">Zusätzlicher Freitext / Meldebild</label>
-    <textarea id="txt" placeholder="z. B. Anrufer berichtet, Ehemann sei plötzlich zusammengebrochen und reagiere nicht mehr."></textarea></div>
-  </section>
+  </details>
+
+  <details class="sec" id="dTxt">
+    <summary>Meldebild / Freitext <span class="sum-info" id="iTxt"></span></summary>
+    <textarea id="txt" placeholder="z. B. Anrufer berichtet, Ehemann sei plötzlich zusammengebrochen und reagiere nicht mehr."></textarea>
+  </details>
 
   <section>
     <div class="bar">
       <button class="prev" id="btnPrev">Vorschau</button>
       <button class="send" id="btnSend">Alarm senden</button>
-      <button id="btnReset">Zurücksetzen</button>
+      <button id="btnReset">Leeren</button>
     </div>
     <div id="msg"></div>
+  </section>
+
+  <section>
+    <div class="roominfo" style="margin-bottom:10px">
+      <h2 style="margin:0">Einsatzprotokoll</h2>
+      <button id="btnLogClear" class="small">Protokoll leeren</button>
+    </div>
+    <div id="log"></div>
   </section>
 </main>
 
 <!-- ============ Zuschauer: Alarmbereit ============ -->
 <div id="standby">
   <div class="ready" id="sbReady">ALARMBEREIT</div>
+  <div class="sb-who" id="sbWho"></div>
   <div class="st"><span class="dot" id="sbDot"></span><span id="sbStat">Verbinde …</span></div>
   <div class="sb-room">Raum: <b id="sbRoom"></b></div>
   <div class="sb-btns">
     <button id="btnTest">Ton testen</button>
-    <button id="btnRole2">Rolle wechseln</button>
+    <button id="btnRole2">Abmelden</button>
   </div>
   <div class="sb-hint">Bildschirm anlassen und diese Seite im Vordergrund lassen. iPhone/iPad: Lautstärke hoch, Stummschalter möglichst aus.</div>
 </div>
@@ -192,161 +269,113 @@ button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var
 <div id="alarm">
   <div class="a-wrap">
     <div id="sndhint">Tippen, um den Alarmton zu aktivieren</div>
+    <div id="a_cancel">EINSATZABBRUCH</div>
     <div class="a-top"><span id="a_zeit"></span><span id="a_nr"></span></div>
     <div class="a-title">ALARMIERUNG · RETTUNGSDIENST</div>
     <div class="a-stw" id="a_stw"></div>
+    <div class="a-btns" id="a_btns1">
+      <button id="a_ack">Alarm quittieren</button>
+    </div>
+    <div id="a_fms">
+      <div class="lbl">Status senden</div>
+      <div class="fms" id="fmsBtns"></div>
+    </div>
     <div id="a_rows"></div>
     <div class="a-btns">
       <button class="sec" id="a_close" style="display:none">Schließen</button>
-      <button id="a_ack">Alarm quittieren</button>
     </div>
   </div>
 </div>
+<div id="toast"></div>
 
 <script>
 /* =========================================================
-   KONFIGURATION – hier kannst du alle Auswahllisten ändern
+   STANDARDLISTEN – eigene Einträge werden zusätzlich im Browser gespeichert
    ========================================================= */
-const CONFIG = {
-  nummern: ["E-2026-04711","E-2026-04712","E-2026-04713","E-2026-04714","E-2026-04715","E-2026-04716"],
-  stichworte: [
-    "RD 1 – Sturz / leichte Verletzung","RD 1 – Allgemeinerkrankung","RD 2 – Bewusstlosigkeit","RD 2 – Atemnot",
-    "RD 2 – Brustschmerz","RD 2 – Schlaganfall","RD 2 – Krampfanfall","RD 2 – Verkehrsunfall",
-    "RD 2 – Reanimation","RD 2 – Vergiftung","RD 2 – Verbrennung","RD 2 – Geburt","RD 2 – Psychiatrischer Notfall"
+const DEF = {
+  stw: [
+    "RD 1 – Sturz / leichte Verletzung","RD 1 – Allgemeinerkrankung","RD 1 – Hilflose Person","RD 1 – Bauchschmerz",
+    "RD 1 – Rückenschmerz","RD 1 – Kreislaufprobleme","RD 1 – Fieber / Infekt","RD 1 – Krankentransport",
+    "RD 2 – Bewusstlosigkeit","RD 2 – Atemnot","RD 2 – Brustschmerz","RD 2 – Schlaganfall","RD 2 – Krampfanfall",
+    "RD 2 – Synkope","RD 2 – Herzrhythmusstörung","RD 2 – Hypertensive Krise","RD 2 – Unterzuckerung",
+    "RD 2 – Allergische Reaktion","RD 2 – Starke Blutung","RD 2 – Verkehrsunfall","RD 2 – Sturz aus Höhe",
+    "RD 2 – Polytrauma","RD 2 – Arbeitsunfall","RD 2 – Reanimation","RD 2 – Vergiftung","RD 2 – Verbrennung",
+    "RD 2 – Stromunfall","RD 2 – Ertrinkungsunfall","RD 2 – Hitze / Unterkühlung","RD 2 – Kindernotfall",
+    "RD 2 – Geburt","RD 2 – Psychiatrischer Notfall","MANV"
   ],
-  objekte: [
-    "Einfamilienhaus","Mehrfamilienhaus","Wohnung (Hochhaus)","Pflegeheim","Supermarkt","Schule / Kita",
-    "Arbeitsplatz / Betrieb","Öffentliche Straße","Bahnhof / ÖPNV","Sporthalle / Sportplatz","Gaststätte","Park / Freifläche"
+  obj: [
+    "Einfamilienhaus","Mehrfamilienhaus","Wohnung (Hochhaus)","Pflegeheim","Arztpraxis","Krankenhaus","Supermarkt",
+    "Schule / Kita","Arbeitsplatz / Betrieb","Baustelle","Landwirtschaftlicher Betrieb","Öffentliche Straße",
+    "Autobahn / Bundesstraße","Bahnhof / ÖPNV","Sporthalle / Sportplatz","Freibad / See","Gaststätte","Hotel",
+    "Veranstaltung","Park / Freifläche","Wald / Feldweg"
   ],
-  fahrzeuge: ["RTW 1/83-1","RTW 1/83-2","NEF 1/82-1","KTW 1/85-1","ITW 1/84-1","RTH Christoph 1","Feuerwehr (HLF)","Polizei"],
-  besonderheiten: [
+  fzg: [
+    "RTW 1/83-1","RTW 1/83-2","RTW 1/83-3","NEF 1/82-1","NEF 1/82-2","KTW 1/85-1","KTW 1/85-2","ITW 1/84-1",
+    "RTH Christoph 1","HvO / First Responder","OrgL","LNA","KIT / PSNV","Bergwacht","Wasserrettung (DLRG)",
+    "Feuerwehr (HLF)","Polizei"
+  ],
+  bes: [
     "Polizei auf Anfahrt","Feuerwehr auf Anfahrt","Notarzt nachgefordert","Schlüssel beim Nachbarn / Tür wird geöffnet",
-    "Hund im Haus","Menschenmenge vor Ort","Enge Zufahrt","Aggressive Person","Sprachbarriere","Einweiser an der Straße","Kein Aufzug"
-  ],
-  szenarien: [
-    {name:"Bewusstlose Person – EFH", nr:"E-2026-04711", stw:"RD 2 – Bewusstlosigkeit", obj:"Einfamilienhaus", adr:"Musterstraße 12",
-     pat:"Herr Müller, ca. 70 J.", anr:"Ehefrau", fzg:["RTW 1/83-1","NEF 1/82-1"], sig:"mit", bes:["Schlüssel beim Nachbarn / Tür wird geöffnet"],
-     txt:"Ehemann plötzlich zusammengebrochen, reagiert nicht mehr."},
-    {name:"Sturz – Mehrfamilienhaus", nr:"E-2026-04712", stw:"RD 1 – Sturz / leichte Verletzung", obj:"Mehrfamilienhaus", adr:"Lindenweg 5, 3. OG",
-     pat:"Frau Schmidt, ca. 82 J.", anr:"Nachbarin", fzg:["RTW 1/83-2"], sig:"ohne", bes:["Kein Aufzug"],
-     txt:"Seniorin im Flur gestürzt, klagt über Schmerzen an der Hüfte."},
-    {name:"Brustschmerz – Supermarkt", nr:"E-2026-04713", stw:"RD 2 – Brustschmerz", obj:"Supermarkt", adr:"REWE, Hauptstraße 40",
-     pat:"unbekannter Mann, ca. 55 J.", anr:"Mitarbeiterin Markt", fzg:["RTW 1/83-1","NEF 1/82-1"], sig:"mit", bes:["Menschenmenge vor Ort","Einweiser an der Straße"],
-     txt:"Kunde sitzt im Kassenbereich, starke Brustschmerzen, schwitzt."},
-    {name:"Verkehrsunfall – Straße", nr:"E-2026-04714", stw:"RD 2 – Verkehrsunfall", obj:"Öffentliche Straße", adr:"Kreuzung Bahnhofstraße / Ringstraße",
-     pat:"2 Personen, Fahrer + Beifahrer", anr:"Passant", fzg:["RTW 1/83-1","RTW 1/83-2","NEF 1/82-1","Feuerwehr (HLF)","Polizei"], sig:"mit", bes:["Polizei auf Anfahrt","Feuerwehr auf Anfahrt"],
-     txt:"PKW gegen Baum, Fahrer eingeklemmt möglich."}
+    "Tür verschlossen","Hund im Haus","Menschenmenge vor Ort","Enge Zufahrt","Treppenhaus eng","Kein Aufzug",
+    "Hausnummer schlecht sichtbar","Einweiser an der Straße","Aggressive Person","Angehörige aufgebracht",
+    "Sprachbarriere","Kind betroffen","Patient schwergewichtig (Tragehilfe)","Infektionsgefahr","Eigengefährdung","Gefahrstoffe"
   ]
 };
+const FMS = [
+  {s:"3",l:"Einsatz übern."},{s:"4",l:"Am Einsatzort"},{s:"7",l:"Pat. aufgen."},
+  {s:"8",l:"Am Zielort"},{s:"1",l:"Frei Funk"},{s:"2",l:"Frei Wache"}
+];
 
-/* Push-Dienst (kostenlos, ohne Account). Alle mit demselben Raum-Code bekommen die Alarme. */
+/* Push-Dienst (kostenlos, ohne Account). Alle mit demselben Raum-Code sind verbunden. */
 const NTFY = "https://ntfy.sh/";
-const TOPIC_PREFIX = "leitstelle-alarm-v1-";
-const MAX_AGE_MS = 5*60*1000;   // ältere Alarme (z. B. nach Reconnect) werden ignoriert
-const SOUND_MAX_MS = 2*60*1000; // Alarmton max. 2 Minuten, falls niemand quittiert
+const TOPIC_PREFIX = "leitstelle-alarm-v2-";
+const MAX_AGE_MS = 5*60*1000;   // ältere Alarme (z. B. nach Reconnect) lösen nicht mehr aus
+const SOUND_MAX_MS = 2*60*1000; // Alarmton max. 2 Minuten
+const LOG_MAX = 60;
 
 /* ============================ Helfer ============================ */
 const $ = s => document.querySelector(s);
-const state = { stw:new Set(), fzg:new Set(), bes:new Set(), sig:"mit" };
-const combos = {};
-let role = null;
-
-function lsGet(k){ try{return localStorage.getItem(k)||""}catch(e){return ""} }
+const el = (tag,cls,txt) => { const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; };
+function lsGet(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 function lsSet(k,v){ try{localStorage.setItem(k,v)}catch(e){} }
+function jGet(k,def){ try{ const v=lsGet(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
+function jSet(k,v){ lsSet(k,JSON.stringify(v)); }
+const hm = ts => new Date(ts).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+const hms = ts => new Date(ts).toLocaleTimeString("de-DE");
+const rid = n => { const a="abcdefghjkmnpqrstuvwxyz23456789"; let s=""; for(let i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; };
+const fmsLabel = s => (FMS.find(f=>f.s===s)||{l:""}).l;
+let toastT=null;
+function toast(t){ const e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(toastT); toastT=setTimeout(()=>e.style.display="none",4000); }
 
-function makeCombo(key,label,opts,wrap){
-  const d=document.createElement("div");
-  const id="cb_"+key;
-  d.innerHTML=`<label for="${id}">${label}</label><select id="${id}"></select><input class="cust" id="${id}_c" placeholder="Eigene Eingabe …">`;
-  const sel=d.querySelector("select"), inp=d.querySelector("input");
-  sel.innerHTML=`<option value="">– bitte wählen –</option>`+opts.map(o=>`<option>${o}</option>`).join("")+`<option value="__c">✎ Eigene Eingabe …</option>`;
-  sel.onchange=()=>{inp.style.display=sel.value==="__c"?"block":"none"; if(sel.value==="__c")inp.focus();};
-  wrap.appendChild(d);
-  combos[key]={get:()=>sel.value==="__c"?inp.value.trim():sel.value,
-    set:v=>{ v=v||""; if(!v){sel.value="";inp.value="";inp.style.display="none";return}
-      if(opts.includes(v)){sel.value=v;inp.style.display="none"} else {sel.value="__c";inp.value=v;inp.style.display="block"} }};
+let role=null, room="";
+const topic = () => TOPIC_PREFIX+room;
+async function publish(obj){
+  const body=JSON.stringify(obj);
+  const r=await fetch(NTFY+topic(),{method:"POST",body});
+  if(!r.ok) throw new Error(r.status===429?"Zu viele Nachrichten – kurz warten":"HTTP "+r.status);
 }
-function plain(key,label,wrap,ph){
-  const d=document.createElement("div");
-  const id="pl_"+key;
-  d.innerHTML=`<label for="${id}">${label}</label><input id="${id}" placeholder="${ph||""}">`;
-  const inp=d.querySelector("input"); wrap.appendChild(d);
-  combos[key]={get:()=>inp.value.trim(),set:v=>inp.value=v||""};
-}
-function renderChips(group,items){
-  const box=$("#"+group); box.innerHTML="";
-  items.forEach(t=>addChip(group,t,false));
-}
-function addChip(group,text,on){
-  const box=$("#"+group);
-  const c=document.createElement("div");
-  c.className="chip"+(on?" on":""); c.textContent=text; c.tabIndex=0; c.setAttribute("role","button");
-  if(on) state[group].add(text);
-  const toggle=()=>{ if(state[group].has(text)){state[group].delete(text);c.classList.remove("on")} else {state[group].add(text);c.classList.add("on")} };
-  c.onclick=toggle;
-  c.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();} };
-  box.appendChild(c);
-}
-function setChips(group,list){
-  state[group].clear();
-  const box=$("#"+group);
-  const known=new Set([...box.children].map(c=>c.textContent));
-  list.forEach(t=>{ if(!known.has(t)) addChip(group,t,false); });
-  [...box.children].forEach(c=>{ const on=list.includes(c.textContent); c.classList.toggle("on",on); if(on)state[group].add(c.textContent); });
-}
-function setSig(v){
-  state.sig=v;
-  document.querySelectorAll("#sig button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-}
-function note(t,kind){ const m=$("#msg"); if(!t){m.style.display="none";return} m.textContent=t; m.className=kind||"warn"; m.style.display="block"; }
 
-/* ========================= Formular aufbauen ========================= */
-const fe=$("#f_einsatz");
-makeCombo("nr","Einsatznummer",CONFIG.nummern,fe);
-renderChips("stw",CONFIG.stichworte);
-makeCombo("obj","Einsatzort / Objekt",CONFIG.objekte,fe);
-plain("adr","Adresse / Einsatzort genau",fe,"z. B. Musterstraße 12, 3. OG links");
-renderChips("fzg",CONFIG.fahrzeuge);
-renderChips("bes",CONFIG.besonderheiten);
-setSig("mit");
-document.querySelectorAll("#sig button").forEach(b=>b.onclick=()=>setSig(b.dataset.v));
-document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
-  const g=b.dataset.add, inp=$("#"+g+"New"), v=inp.value.trim();
-  if(!v)return; addChip(g,v,true); inp.value="";
-});
-CONFIG.szenarien.forEach(s=>{
-  const c=document.createElement("div"); c.className="chip"; c.textContent=s.name; c.tabIndex=0; c.setAttribute("role","button");
-  c.onclick=()=>loadScen(s);
-  c.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();loadScen(s);} };
-  $("#scen").appendChild(c);
-});
-function loadScen(s){
-  combos.nr.set(s.nr); combos.obj.set(s.obj); setChips("stw",[].concat(s.stw||[])); combos.adr.set(s.adr);
-  $("#pat").value=s.pat||""; $("#anr").value=s.anr||""; $("#txt").value=s.txt||"";
-  setChips("fzg",s.fzg||[]); setChips("bes",s.bes||[]); setSig(s.sig||"mit");
-  note("");
+/* Verbindung (SSE) mit Wiederaufnahme ab letzter Nachricht */
+function openStream(since,onMsg,onState){
+  const url=NTFY+topic()+"/sse"+(since?("?since="+encodeURIComponent(since)):"");
+  const es=new EventSource(url);
+  es.onopen=()=>onState(true);
+  es.onerror=()=>onState(false);
+  es.onmessage=e=>{
+    let m; try{ m=JSON.parse(e.data); }catch(_){ return; }
+    if(!m||m.event!=="message") return;
+    let p; try{ p=JSON.parse(m.message); }catch(_){ return; }
+    if(p&&p.t) onMsg(p,m);
+  };
+  return es;
 }
-function collect(){
-  return { nr:combos.nr.get(), stw:[...state.stw], obj:combos.obj.get(), adr:combos.adr.get(),
-    pat:$("#pat").value.trim(), anr:$("#anr").value.trim(),
-    fzg:[...state.fzg], sig:state.sig, bes:[...state.bes], txt:$("#txt").value.trim(), ts:Date.now() };
-}
-$("#btnReset").onclick=()=>{
-  ["nr","obj","adr"].forEach(k=>combos[k].set("")); setChips("stw",[]);
-  $("#pat").value="";$("#anr").value="";$("#txt").value="";
-  setChips("fzg",[]);setChips("bes",[]);setSig("mit");note("");
-};
 
 /* ============================== Ton ============================== */
 let ctx=null, snd=null, sndUntil=0;
-function getCtx(){
-  if(!ctx){ ctx=new (window.AudioContext||window.webkitAudioContext)(); }
-  return ctx;
-}
-/* Muss bei einem Tippen passieren (iOS), damit später ohne Tippen Ton kommt */
+function getCtx(){ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); return ctx; }
 function unlockAudio(){
   try{
-    if(navigator.audioSession) navigator.audioSession.type="playback"; // iOS 17+: auch bei Stummschalter
+    if(navigator.audioSession) navigator.audioSession.type="playback";
     const c=getCtx(); c.resume();
     const b=c.createBuffer(1,1,22050), s=c.createBufferSource(); s.buffer=b; s.connect(c.destination); s.start(0);
   }catch(e){}
@@ -376,33 +405,35 @@ function startSound(sig,loop){
 }
 
 /* =========================== Alarmansicht =========================== */
-let curAlarm=null, previewMode=false;
+let curAlarm=null, previewMode=false, cancelT=null;
 function showAlarm(d,preview){
   curAlarm=d; previewMode=!!preview;
+  clearTimeout(cancelT);
   const t=new Date(d.ts||Date.now());
-  $("#a_zeit").textContent=t.toLocaleDateString("de-DE")+"  ·  "+t.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr";
+  $("#a_zeit").textContent=t.toLocaleDateString("de-DE")+"  ·  "+hm(t)+" Uhr";
   $("#a_nr").textContent=d.nr?("Einsatz-Nr. "+d.nr):"";
   $("#a_stw").textContent=[].concat(d.stw||[]).join("\n")||"Einsatz";
-  const el=$("#a_rows"); el.innerHTML="";
-  const add=(k,v,node)=>{ const r=document.createElement("div"); r.className="a-row"; const b=document.createElement("b"); b.textContent=k; const s=document.createElement("span");
-    if(node){s.appendChild(node)} else s.textContent=v; r.appendChild(b); r.appendChild(s); el.appendChild(r); return r; };
+  const box=$("#a_rows"); box.innerHTML="";
+  const add=(k,v,node)=>{ const r=el("div","a-row"); r.appendChild(el("b",null,k)); const s=el("span",null,node?null:v); if(node)s.appendChild(node); r.appendChild(s); box.appendChild(r); };
   const ort=[d.obj,d.adr].filter(Boolean).join(" · ");
   if(ort) add("Einsatzort",ort);
   if(d.fzg&&d.fzg.length) add("Alarmierte Rettungsmittel",d.fzg.join("  ·  "));
-  const sg=document.createElement("span"); sg.className="a-sig "+(d.sig==="mit"?"mit":"ohne"); sg.textContent=d.sig==="mit"?"MIT SONDERSIGNAL":"OHNE SONDERSIGNAL";
-  add("Anfahrt","",sg);
+  add("Anfahrt","",el("span","a-sig "+(d.sig==="mit"?"mit":"ohne"),d.sig==="mit"?"MIT SONDERSIGNAL":"OHNE SONDERSIGNAL"));
   if(d.pat||d.anr){
-    const w=document.createElement("div"); w.className="a-cols";
-    [["Patient",d.pat],["Anrufer",d.anr]].forEach(([k,v])=>{ if(!v)return; const r=document.createElement("div"); r.className="a-row"; r.style.marginBottom="0";
-      const b=document.createElement("b");b.textContent=k;const s=document.createElement("span");s.textContent=v;r.appendChild(b);r.appendChild(s);w.appendChild(r)});
-    const holder=document.createElement("div"); holder.style.marginBottom="10px"; holder.appendChild(w); el.appendChild(holder);
+    const w=el("div","a-cols");
+    [["Patient",d.pat],["Anrufer",d.anr]].forEach(([k,v])=>{ if(!v)return; const r=el("div","a-row"); r.style.marginBottom="0"; r.appendChild(el("b",null,k)); r.appendChild(el("span",null,v)); w.appendChild(r); });
+    const h=el("div"); h.style.marginBottom="10px"; h.appendChild(w); box.appendChild(h);
   }
   if(d.bes&&d.bes.length) add("Besonderheiten","⚠ "+d.bes.join("\n⚠ "));
   if(d.txt) add("Meldebild",d.txt);
+
+  $("#a_cancel").style.display="none";
+  $("#a_btns1").style.display="flex";
+  $("#a_fms").style.display="none";
   $("#a_close").style.display=preview?"block":"none";
   $("#a_close").textContent=preview?"Schließen":"Zurück zu Alarmbereit";
-  $("#a_ack").style.display="block"; $("#a_ack").textContent="Alarm quittieren";
   $("#alarm").scrollTop=0;
+  $("#alarm").classList.remove("cancelled");
   $("#alarm").classList.add("show","flash");
   document.body.style.overflow="hidden";
   $("#sndhint").style.display="none";
@@ -413,64 +444,141 @@ function showAlarm(d,preview){
   }
 }
 function hideAlarm(){
-  stopSound(); $("#alarm").classList.remove("show","flash"); document.body.style.overflow="";
+  stopSound(); clearTimeout(cancelT);
+  $("#alarm").classList.remove("show","flash","cancelled"); document.body.style.overflow="";
 }
 $("#alarm").addEventListener("pointerdown",()=>{
   if(curAlarm && $("#alarm").classList.contains("show") && $("#sndhint").style.display==="block"){
     $("#sndhint").style.display="none"; unlockAudio(); startSound(curAlarm.sig,true);
   }
 });
-$("#a_ack").onclick=()=>{
-  stopSound(); $("#alarm").classList.remove("flash");
-  if(previewMode){ hideAlarm(); return; }
-  $("#a_ack").style.display="none"; $("#a_close").style.display="block";
-};
-$("#a_close").onclick=hideAlarm;
+$("#a_close").onclick=()=>{ hideAlarm(); if(role==="viewer") V.cur=null; };
 
 /* ============================ Raum / Rolle ============================ */
 function cleanRoom(v){ return (v||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,""); }
-function randomRoom(){ const a="abcdefghjkmnpqrstuvwxyz23456789"; let s="rd-"; for(let i=0;i<6;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
-function topic(){ return TOPIC_PREFIX+room; }
-let room="";
-
 (function initRoom(){
   const p=new URLSearchParams(location.search);
-  const fromUrl=cleanRoom(p.get("raum"));
-  $("#room").value=fromUrl||lsGet("leitstelle-room")||randomRoom();
+  $("#room").value=cleanRoom(p.get("raum"))||lsGet("leitstelle-room")||("rd-"+rid(6));
 })();
 function takeRoom(){
   const r=cleanRoom($("#room").value);
   if(r.length<3){ $("#roleMsg").textContent="Bitte einen Raum-Code mit mindestens 3 Zeichen eingeben."; return false; }
   $("#room").value=r; room=r; lsSet("leitstelle-room",r); $("#roleMsg").textContent=""; return true;
 }
-function showRolePick(){
-  role=null; stopViewer(); hideAlarm();
-  $("#standby").classList.remove("show");
-  $("#ctrl").style.display="none"; $("#role").style.display="block"; $("#hdr").style.display="block";
+function showOnly(id){
+  ["#role","#vsetup","#ctrl"].forEach(s=>$(s).style.display=(s===id?"block":"none"));
+  $("#hdr").style.display="block"; $("#standby").classList.remove("show");
   window.scrollTo(0,0);
+}
+function showRolePick(){
+  if(role==="admin") adminStop();
+  if(role==="viewer") viewerStop(true);
+  role=null; hideAlarm(); showOnly("#role");
 }
 $("#btnRole1").onclick=showRolePick;
 $("#btnRole2").onclick=showRolePick;
+$("#goAdmin").onclick=()=>{ if(!takeRoom())return; unlockAudio(); adminStart(); };
+$("#goView").onclick=()=>{ if(!takeRoom())return; unlockAudio(); viewerSetup(); };
 
-$("#goAdmin").onclick=()=>{
-  if(!takeRoom())return;
-  role="admin";
-  unlockAudio();
-  $("#role").style.display="none"; $("#ctrl").style.display="block";
-  $("#admRoom").textContent=room;
-  window.scrollTo(0,0);
-};
-$("#goView").onclick=()=>{
-  if(!takeRoom())return;
-  role="viewer";
-  unlockAudio();
-  $("#role").style.display="none"; $("#hdr").style.display="none";
-  $("#sbRoom").textContent=room;
-  $("#standby").classList.add("show");
-  startViewer();
+/* =====================================================================
+   ADMIN
+   ===================================================================== */
+const AKEY="leitstelle-admin-v2";
+const A = Object.assign({custom:{stw:[],obj:[],fzg:[],bes:[]}, nr:0, rooms:{}}, jGet(AKEY,{}));
+["stw","obj","fzg","bes"].forEach(g=>{ if(!Array.isArray(A.custom[g])) A.custom[g]=[]; });
+function R(){ // Daten des aktuellen Raums
+  if(!A.rooms[room]) A.rooms[room]={lastId:"",devs:{},vstat:{},log:[]};
+  return A.rooms[room];
+}
+let saveT=null;
+function saveA(){ clearTimeout(saveT); saveT=setTimeout(()=>jSet(AKEY,A),150); }
+const sel={stw:new Set(),obj:new Set(),fzg:new Set(),bes:new Set()};
+let sig="mit", aEs=null;
+
+const lists = g => DEF[g].concat(A.custom[g].filter(x=>!DEF[g].includes(x)));
+function renderGroup(g){
+  const box=$("#"+g); box.innerHTML="";
+  for(const t of lists(g)){
+    const own=!DEF[g].includes(t);
+    const c=el("div","chip"+(sel[g].has(t)?" on":"")+(own?" own":""));
+    c.tabIndex=0; c.setAttribute("role","button"); c.setAttribute("aria-pressed",sel[g].has(t));
+    c.appendChild(el("span",null,t));
+    if(own){
+      const x=el("span","x","✕"); x.title="Eigenen Eintrag löschen"; x.setAttribute("aria-label",t+" löschen");
+      x.onclick=e=>{ e.stopPropagation(); if(!confirm("„"+t+"“ dauerhaft löschen?"))return;
+        A.custom[g]=A.custom[g].filter(v=>v!==t); sel[g].delete(t); saveA(); renderGroup(g); updInfo(); if(g==="fzg") pingSoon(); };
+      c.appendChild(x);
+    }
+    const toggle=()=>{
+      if(g==="obj"){ const was=sel.obj.has(t); sel.obj.clear(); if(!was) sel.obj.add(t); }
+      else if(sel[g].has(t)) sel[g].delete(t); else sel[g].add(t);
+      renderGroup(g); updInfo();
+    };
+    c.onclick=toggle;
+    c.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();} };
+    box.appendChild(c);
+  }
+}
+document.querySelectorAll("[data-add]").forEach(b=>{
+  const g=b.dataset.add, inp=$("#"+g+"New");
+  const go=()=>{
+    const v=inp.value.trim().replace(/\s+/g," ").slice(0,60); if(!v)return;
+    if(!lists(g).includes(v)){ A.custom[g].push(v); saveA(); if(g==="fzg") pingSoon(); }
+    if(g==="obj") sel.obj.clear();
+    sel[g].add(v); inp.value=""; renderGroup(g); updInfo();
+  };
+  b.onclick=go;
+  inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); go(); } };
+});
+function setSig(v){ sig=v; document.querySelectorAll("#sig button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); }
+document.querySelectorAll("#sig button").forEach(b=>b.onclick=()=>setSig(b.dataset.v));
+function updInfo(){
+  const p=[$("#pat").value.trim(),$("#anr").value.trim()].filter(Boolean).length;
+  $("#iPers").textContent=p?(p+" ausgefüllt"):"";
+  $("#iBes").textContent=sel.bes.size?(sel.bes.size+" gewählt"):"";
+  $("#iTxt").textContent=$("#txt").value.trim()?"ausgefüllt":"";
+}
+["#pat","#anr","#txt"].forEach(s=>$(s).addEventListener("input",updInfo));
+
+function nrFmt(n){ return "E-"+new Date().getFullYear()+"-"+String(n).padStart(5,"0"); }
+function nrNext(){ $("#nr").value=nrFmt(A.nr+1); }
+
+function note(t,kind){ const m=$("#msg"); if(!t){m.style.display="none";return} m.textContent=t; m.className=kind==="good"?"goodbox":"warnbox"; m.style.display="block"; }
+function collect(){
+  return { nr:$("#nr").value.trim(), stw:[...sel.stw], obj:[...sel.obj][0]||"", adr:$("#adr").value.trim(),
+    pat:$("#pat").value.trim(), anr:$("#anr").value.trim(), fzg:[...sel.fzg], sig,
+    bes:[...sel.bes], txt:$("#txt").value.trim(), ts:Date.now() };
+}
+function resetForm(){
+  ["stw","obj","fzg","bes"].forEach(g=>{ sel[g].clear(); renderGroup(g); });
+  $("#adr").value="";$("#pat").value="";$("#anr").value="";$("#txt").value="";
+  setSig("mit"); nrNext(); updInfo();
+  ["#dPers","#dBes","#dTxt"].forEach(s=>$(s).open=false);
+}
+$("#btnReset").onclick=()=>{ resetForm(); note(""); };
+$("#btnPrev").onclick=()=>showAlarm(collect(),true);
+
+$("#btnSend").onclick=async()=>{
+  const d=collect();
+  if(!d.stw.length){ note("Bitte zuerst ein Einsatzstichwort wählen."); return; }
+  if(!d.fzg.length){ note("Bitte mindestens ein Rettungsmittel auswählen – nur diese werden alarmiert."); return; }
+  const eid=rid(8);
+  const msg={t:"alarm",eid,d};
+  if(new TextEncoder().encode(JSON.stringify(msg)).length>3800){ note("Zu viel Text – bitte Meldebild kürzen."); return; }
+  const btn=$("#btnSend"); btn.disabled=true; btn.textContent="Sende …";
+  try{
+    await publish(msg);
+    if(d.nr===nrFmt(A.nr+1)) A.nr++;
+    const L=R().log; L.unshift({eid,d,ts:d.ts,acks:[],st:{},hist:[],cx:0}); if(L.length>LOG_MAX) L.length=LOG_MAX;
+    saveA(); renderLog();
+    note("Alarm gesendet an "+d.fzg.join(", ")+" · "+hms(Date.now()),"good");
+    resetForm();
+  }catch(e){
+    note("Senden fehlgeschlagen ("+e.message+"). Internetverbindung prüfen und nochmal versuchen.");
+  }finally{ btn.disabled=false; btn.textContent="Alarm senden"; }
 };
 
-/* ============================ Admin: senden ============================ */
+/* --- Zuschauer-Link --- */
 function viewerLink(){ return location.origin+location.pathname+"?raum="+encodeURIComponent(room); }
 $("#btnShare").onclick=async()=>{
   const url=viewerLink();
@@ -478,66 +586,276 @@ $("#btnShare").onclick=async()=>{
   try{ await navigator.clipboard.writeText(url); note("Zuschauer-Link kopiert: "+url,"good"); }
   catch(e){ note("Zuschauer-Link: "+url,"good"); }
 };
-$("#btnPrev").onclick=()=>showAlarm(collect(),true);
-$("#btnSend").onclick=async()=>{
-  const d=collect();
-  if(!d.stw.length){ note("Bitte zuerst ein Einsatzstichwort wählen oder eingeben."); return; }
-  const body=JSON.stringify({t:"alarm",d});
-  if(new TextEncoder().encode(body).length>3800){ note("Zu viel Text – bitte Meldebild kürzen."); return; }
-  const btn=$("#btnSend"); btn.disabled=true; btn.textContent="Sende …";
-  try{
-    const r=await fetch(NTFY+topic(),{method:"POST",body});
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    note("Alarm gesendet an Raum „"+room+"“ · "+new Date().toLocaleTimeString("de-DE"),"good");
-  }catch(e){
-    note("Senden fehlgeschlagen ("+e.message+"). Internetverbindung prüfen und nochmal versuchen.");
-  }finally{
-    btn.disabled=false; btn.textContent="Alarm senden";
-  }
+
+/* --- Ping: Fahrzeugliste verteilen + Zuschauer melden sich --- */
+let pingT=null, lastPing=0;
+async function ping(){
+  try{ await publish({t:"ping",fzg:lists("fzg")}); lastPing=Date.now(); }
+  catch(e){ toast("Aktualisieren fehlgeschlagen: "+e.message); }
+}
+function pingSoon(){ clearTimeout(pingT); pingT=setTimeout(ping,1500); }
+$("#btnPing").onclick=()=>{
+  if(Date.now()-lastPing<5000){ toast("Bitte ein paar Sekunden warten."); return; }
+  const r=R(); r.devs={}; saveA(); renderDevs(); ping();
 };
 
-/* ============================ Zuschauer: empfangen ============================ */
-let es=null, lastId="", seen=new Set(), wl=null;
-function setStatus(on){
+/* --- Status-Regel: gleicher Status nochmal → Zeit bleibt --- */
+function applyStatus(map,fzg,st,ts,by){
+  const cur=map[fzg];
+  if(cur && cur.st===st) return false;
+  map[fzg]={st,ts,by}; return true;
+}
+function onAdminMsg(p,m){
+  const r=R(); r.lastId=m.id;
+  const ts=(m.time||Date.now()/1000)*1000;
+  const who=()=>{ if(p.cid){ r.devs[p.cid]={name:String(p.name||"?").slice(0,40),fzg:String(p.fzg||"?").slice(0,60),seen:ts}; } };
+  if(p.t==="hello"){ who(); }
+  else if(p.t==="bye"){ delete r.devs[p.cid]; }
+  else if(p.t==="ack"){
+    who();
+    const e=r.log.find(x=>x.eid===p.eid);
+    if(e && !e.acks.some(a=>a.cid===p.cid)) e.acks.push({cid:p.cid,name:p.name,fzg:p.fzg,ts});
+  }
+  else if(p.t==="st"){
+    who();
+    if(!/^[1-8]$/.test(p.st)) return;
+    applyStatus(r.vstat,p.fzg,p.st,ts,p.name);
+    const e=r.log.find(x=>x.eid===p.eid);
+    if(e && applyStatus(e.st,p.fzg,p.st,ts,p.name)) e.hist.push({fzg:p.fzg,st:p.st,ts,by:p.name});
+  }
+  else return;
+  saveA(); renderDevs(); renderLog();
+}
+function renderDevs(){
+  const r=R(), box=$("#devs"); box.innerHTML="";
+  const by={};
+  Object.values(r.devs).forEach(d=>{ (by[d.fzg]=by[d.fzg]||[]).push(d); });
+  const names=Object.keys(by).sort((a,b)=>a.localeCompare(b,"de"));
+  if(!names.length){ box.appendChild(el("div","empty","Noch keine Zuschauer angemeldet. „Aktualisieren“ fragt alle offenen Geräte ab.")); return; }
+  names.forEach(f=>{
+    const row=el("div","veh");
+    row.appendChild(el("span","vn",f));
+    row.appendChild(el("span","crew",by[f].map(d=>d.name).join(", ")));
+    const vs=r.vstat[f];
+    row.appendChild(el("span","badge"+(vs?(" s"+vs.st):""),vs?("Status "+vs.st+" · "+hm(vs.ts)):"kein Status"));
+    const last=Math.max(...by[f].map(d=>d.seen));
+    row.appendChild(el("span","seen","zuletzt gemeldet "+hm(last)+(vs?(" · "+fmsLabel(vs.st)+" ("+vs.by+")"):"")));
+    box.appendChild(row);
+  });
+}
+
+/* --- Protokoll --- */
+function renderLog(){
+  const box=$("#log"); box.innerHTML="";
+  const L=R().log;
+  if(!L.length){ box.appendChild(el("div","empty","Noch keine Einsätze.")); return; }
+  L.forEach(e=>{
+    const d=e.d, c=el("div","log"+(e.cx?" cx":""));
+    const h=el("div","log-h");
+    h.appendChild(el("span",null,(d.nr||"ohne Nr.")+" · "+new Date(e.ts).toLocaleDateString("de-DE")+" "+hm(e.ts)));
+    h.appendChild(el("span",null,d.sig==="mit"?"mit Sondersignal":"ohne Sondersignal"));
+    c.appendChild(h);
+    c.appendChild(el("div","log-t",d.stw.join("\n")));
+    const ort=[d.obj,d.adr].filter(Boolean).join(" · ");
+    if(ort) c.appendChild(el("div","log-a",ort));
+    if(e.cx) c.appendChild(el("div","cxl","Einsatzabbruch "+hm(e.cx)));
+    d.fzg.forEach(f=>{
+      const v=el("div","log-v");
+      v.appendChild(el("b",null,f+" "));
+      const st=e.st[f];
+      v.appendChild(el("span","badge"+(st?(" s"+st.st):""),st?("Status "+st.st+" · "+hm(st.ts)):"kein Status"));
+      const acks=e.acks.filter(a=>a.fzg===f);
+      v.appendChild(el("div","hist",acks.length?("Quittiert: "+acks.map(a=>a.name+" "+hm(a.ts)).join(", ")):"noch nicht quittiert"));
+      const hs=e.hist.filter(x=>x.fzg===f);
+      if(hs.length) v.appendChild(el("div","hist","Verlauf: "+hs.map(x=>"S"+x.st+" "+hm(x.ts)+" ("+x.by+")").join(" → ")));
+      c.appendChild(v);
+    });
+    const bar=el("div","bar");
+    const again=el("button",null,"Erneut senden");
+    again.onclick=async()=>{
+      if(!confirm("Einsatz "+(d.nr||"")+" erneut alarmieren?"))return;
+      again.disabled=true;
+      try{ const nd=Object.assign({},d,{ts:Date.now()}); await publish({t:"alarm",eid:e.eid,d:nd}); e.cx=0; saveA(); renderLog(); toast("Erneut gesendet."); }
+      catch(err){ toast("Fehler: "+err.message); again.disabled=false; }
+    };
+    bar.appendChild(again);
+    if(!e.cx){
+      const cx=el("button","send","Einsatzabbruch");
+      cx.onclick=async()=>{
+        if(!confirm("Einsatzabbruch an "+d.fzg.join(", ")+" senden?"))return;
+        cx.disabled=true;
+        try{ await publish({t:"cancel",eid:e.eid,fzg:d.fzg}); e.cx=Date.now(); saveA(); renderLog(); }
+        catch(err){ toast("Fehler: "+err.message); cx.disabled=false; }
+      };
+      bar.appendChild(cx);
+    }
+    c.appendChild(bar);
+    box.appendChild(c);
+  });
+}
+$("#btnLogClear").onclick=()=>{ if(!confirm("Ganzes Einsatzprotokoll für diesen Raum löschen?"))return; R().log=[]; saveA(); renderLog(); };
+
+function adminStart(){
+  role="admin";
+  showOnly("#ctrl");
+  $("#admRoom").textContent=room;
+  ["stw","obj","fzg","bes"].forEach(renderGroup);
+  setSig(sig); nrNext(); updInfo(); renderDevs(); renderLog();
+  adminConnect();
+  ping();
+}
+function adminConnect(){
+  if(aEs) aEs.close();
+  aEs=openStream(R().lastId,onAdminMsg,on=>{ $("#admConn").textContent=on?"● Verbunden – Rückmeldungen kommen live":"○ Keine Verbindung – verbinde neu …"; $("#admConn").style.color=on?"#3fb950":"#d29922"; });
+}
+function adminStop(){ if(aEs){aEs.close();aEs=null;} }
+
+/* =====================================================================
+   ZUSCHAUER
+   ===================================================================== */
+const VKEY="leitstelle-viewer-v2";
+const V = Object.assign({cid:"",name:"",fzg:""}, jGet(VKEY,{}));
+if(!V.cid){ V.cid=rid(10); jSet(VKEY,{cid:V.cid,name:V.name,fzg:V.fzg}); }
+V.cur=null; V.st=""; V.lastId=""; V.es=null; V.wl=null; V.seen=new Set();
+const vSave=()=>jSet(VKEY,{cid:V.cid,name:V.name,fzg:V.fzg});
+
+async function viewerSetup(){
+  showOnly("#vsetup");
+  $("#vName").value=V.name||"";
+  $("#vMsg").textContent="";
+  fillFzg(DEF.fzg,true);
+  $("#vFzgHint").textContent="Lade Fahrzeugliste der Leitstelle …";
+  try{
+    const r=await fetch(NTFY+topic()+"/json?poll=1&since=12h");
+    const txt=await r.text();
+    let list=null;
+    txt.split("\n").forEach(line=>{ try{ const m=JSON.parse(line); const p=JSON.parse(m.message); if(p.t==="ping"&&Array.isArray(p.fzg)) list=p.fzg; }catch(e){} });
+    if(list&&list.length){ fillFzg(list,false); $("#vFzgHint").textContent="Fahrzeugliste von der Leitstelle übernommen."; }
+    else $("#vFzgHint").textContent="Noch keine Liste von der Leitstelle – Standardliste.";
+  }catch(e){ $("#vFzgHint").textContent="Fahrzeugliste konnte nicht geladen werden – Standardliste."; }
+}
+function fillFzg(list){
+  const s=$("#vFzg");
+  s.innerHTML="";
+  s.appendChild(new Option("– bitte wählen –",""));
+  list.forEach(f=>s.appendChild(new Option(f,f)));
+  s.appendChild(new Option("✎ Anderes Fahrzeug …","__c"));
+  if(V.fzg){
+    if(list.includes(V.fzg)){ s.value=V.fzg; $("#vFzgC").style.display="none"; }
+    else { s.value="__c"; $("#vFzgC").value=V.fzg; $("#vFzgC").style.display="block"; }
+  }
+}
+$("#vFzg").onchange=()=>{ const c=$("#vFzg").value==="__c"; $("#vFzgC").style.display=c?"block":"none"; if(c)$("#vFzgC").focus(); };
+$("#vBack").onclick=showRolePick;
+$("#vGo").onclick=()=>{
+  const name=$("#vName").value.trim().replace(/\s+/g," ");
+  const fzg=($("#vFzg").value==="__c"?$("#vFzgC").value:$("#vFzg").value).trim();
+  if(!name){ $("#vMsg").textContent="Bitte deinen Namen eingeben."; return; }
+  if(!fzg){ $("#vMsg").textContent="Bitte dein Fahrzeug auswählen."; return; }
+  V.name=name.slice(0,40); V.fzg=fzg.slice(0,60); vSave();
+  unlockAudio();
+  role="viewer";
+  $("#hdr").style.display="none"; $("#vsetup").style.display="none";
+  $("#sbWho").textContent=V.name+" · "+V.fzg;
+  $("#sbRoom").textContent=room;
+  $("#standby").classList.add("show");
+  viewerConnect(); keepAwake();
+  sendV({t:"hello"});
+};
+function sendV(o){
+  return publish(Object.assign({cid:V.cid,name:V.name,fzg:V.fzg},o)).catch(e=>{ toast("Senden fehlgeschlagen: "+e.message); throw e; });
+}
+function setVStat(on){
   $("#sbDot").classList.toggle("on",on);
   $("#sbStat").textContent=on?"Verbunden – wartet auf Alarm":"Keine Verbindung – verbinde neu …";
   $("#sbReady").classList.toggle("off",!on);
 }
-function connect(){
-  if(es){ es.close(); es=null; }
-  setStatus(false);
-  const url=NTFY+topic()+"/sse"+(lastId?("?since="+encodeURIComponent(lastId)):"");
-  es=new EventSource(url);
-  es.onopen=()=>setStatus(true);
-  es.onerror=()=>setStatus(false);
-  es.onmessage=e=>{
-    let m; try{ m=JSON.parse(e.data); }catch(_){ return; }
-    if(!m || m.event!=="message") return;
-    lastId=m.id;
-    if(seen.has(m.id)) return; seen.add(m.id);
-    let p; try{ p=JSON.parse(m.message); }catch(_){ return; }
-    if(!p || p.t!=="alarm" || !p.d) return;
-    if(Date.now()-(p.d.ts||0)>MAX_AGE_MS) return;
+function viewerConnect(){
+  if(V.es) V.es.close();
+  setVStat(false);
+  V.es=openStream(V.lastId,onViewerMsg,setVStat);
+}
+function onViewerMsg(p,m){
+  V.lastId=m.id;
+  if(V.seen.has(m.id)) return; V.seen.add(m.id);
+  const age=Date.now()-(m.time||0)*1000;
+  if(p.t==="alarm"){
+    if(!p.d||!Array.isArray(p.d.fzg)||!p.d.fzg.includes(V.fzg)) return;
+    if(age>MAX_AGE_MS) return;
+    V.cur=p.eid; V.st="";
     showAlarm(p.d,false);
-  };
+  }
+  else if(p.t==="cancel"){
+    if(!Array.isArray(p.fzg)||!p.fzg.includes(V.fzg)) return;
+    if(V.cur!==p.eid || !$("#alarm").classList.contains("show")) return;
+    showCancel();
+  }
+  else if(p.t==="ping"){
+    if(age>60000) return;
+    setTimeout(()=>sendV({t:"hello"}).catch(()=>{}), 300+Math.random()*3000);
+  }
+  else if(p.t==="st"){
+    if(p.fzg!==V.fzg || p.eid!==V.cur) return;
+    if(V.st===p.st) return;
+    V.st=p.st; markFms();
+    if((p.st==="1"||p.st==="2") && $("#alarm").classList.contains("show")){
+      setTimeout(()=>{ if(V.st===p.st){ hideAlarm(); V.cur=null; } },1500);
+    }
+  }
 }
+function showCancel(){
+  stopSound();
+  $("#alarm").classList.remove("flash"); $("#alarm").classList.add("cancelled");
+  $("#a_cancel").style.display="block";
+  $("#a_btns1").style.display="none"; $("#a_fms").style.display="none";
+  $("#a_close").style.display="block"; $("#a_close").textContent="OK – zurück zu Alarmbereit";
+  $("#alarm").scrollTop=0;
+  clearTimeout(cancelT);
+  cancelT=setTimeout(()=>{ hideAlarm(); V.cur=null; },10000);
+}
+$("#a_ack").onclick=()=>{
+  stopSound(); $("#alarm").classList.remove("flash");
+  if(previewMode){ hideAlarm(); return; }
+  $("#a_btns1").style.display="none";
+  $("#a_fms").style.display="block";
+  $("#a_close").style.display="block";
+  markFms();
+  sendV({t:"ack",eid:V.cur}).catch(()=>{});
+};
+(function buildFms(){
+  const box=$("#fmsBtns");
+  FMS.forEach(f=>{
+    const b=el("button"); b.dataset.s=f.s;
+    b.appendChild(el("big",null,f.s)); b.appendChild(document.createTextNode(f.l));
+    b.onclick=()=>{
+      if(V.st===f.s) return;           // gleicher Status → nichts senden, Zeit bleibt
+      V.st=f.s; markFms();
+      sendV({t:"st",eid:V.cur,st:f.s}).catch(()=>{});
+      if(f.s==="1"||f.s==="2") setTimeout(()=>{ if(V.st===f.s){ hideAlarm(); V.cur=null; } },1500);
+    };
+    box.appendChild(b);
+  });
+})();
+function markFms(){ document.querySelectorAll("#fmsBtns button").forEach(b=>b.classList.toggle("cur",b.dataset.s===V.st)); }
+
 async function keepAwake(){
-  try{ if("wakeLock" in navigator && document.visibilityState==="visible") wl=await navigator.wakeLock.request("screen"); }catch(e){}
+  try{ if("wakeLock" in navigator && document.visibilityState==="visible") V.wl=await navigator.wakeLock.request("screen"); }catch(e){}
 }
-function startViewer(){ connect(); keepAwake(); }
-function stopViewer(){
-  if(es){ es.close(); es=null; }
-  try{ wl&&wl.release(); }catch(e){} wl=null;
+function viewerStop(sayBye){
+  if(sayBye && V.name) try{ fetch(NTFY+topic(),{method:"POST",body:JSON.stringify({t:"bye",cid:V.cid}),keepalive:true}); }catch(e){}
+  if(V.es){ V.es.close(); V.es=null; }
+  try{ V.wl&&V.wl.release(); }catch(e){} V.wl=null;
+  V.cur=null;
 }
-document.addEventListener("visibilitychange",()=>{
-  if(role!=="viewer" || document.visibilityState!=="visible") return;
-  try{ ctx&&ctx.resume(); }catch(e){}
-  connect(); keepAwake();
-});
 $("#btnTest").onclick=()=>{ unlockAudio(); startSound("ohne",false); };
 
-/* ============================ Start ============================ */
-loadScen(CONFIG.szenarien[0]);
+/* Wieder im Vordergrund → neu verbinden (verpasste Nachrichten werden nachgeholt) */
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible") return;
+  try{ ctx&&ctx.resume(); }catch(e){}
+  if(role==="viewer"){ viewerConnect(); keepAwake(); }
+  if(role==="admin"){ adminConnect(); }
+});
 </script>
 </body>
 </html>
