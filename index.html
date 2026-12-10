@@ -262,6 +262,20 @@ button:disabled{opacity:.5}
   </section>
 
   <section>
+    <h2>Listen für alle Geräte</h2>
+    <div class="hint" id="cfgInfo" style="margin:-4px 0 10px">Lade gemeinsame Listen …</div>
+    <button id="btnExport" class="small">Listen für alle Geräte übernehmen</button>
+    <div id="exportBox" style="display:none;margin-top:10px">
+      <div class="hint" style="margin:0 0 8px">So geht's: <b>1.</b> Inhalt ist kopiert (sonst unten markieren und kopieren). <b>2.</b> „config.json auf GitHub öffnen“ → Stift-Symbol → alles markieren und ersetzen → „Commit changes“. <b>3.</b> Nach 1–2 Minuten haben alle Geräte die Listen.</div>
+      <textarea id="exportTxt" readonly style="min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
+      <div class="bar" style="margin-top:8px">
+        <button id="btnExportCopy" class="small">Nochmal kopieren</button>
+        <button id="btnExportGh" class="small prev">config.json auf GitHub öffnen</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <div class="roominfo" style="margin-bottom:10px">
       <h2 style="margin:0">Einsatzprotokoll</h2>
       <button id="btnLogClear" class="small">Protokoll leeren</button>
@@ -502,11 +516,45 @@ function R(){ // Daten des aktuellen Raums
   return A.rooms[room];
 }
 let saveT=null;
-function saveA(){ clearTimeout(saveT); saveT=setTimeout(()=>jSet(AKEY,A),150); }
+function saveA(){ clearTimeout(saveT); saveT=setTimeout(()=>jSet(AKEY,A),150); if(typeof updCfgInfo==="function") updCfgInfo(); }
 const sel={stw:new Set(),obj:new Set(),fzg:new Set(),bes:new Set()};
 let sig="mit", aEs=null;
 
-const lists = g => DEF[g].concat(A.custom[g].filter(x=>!DEF[g].includes(x)));
+/* Gemeinsame Listen aus config.json im Repo (gelten für alle Geräte) */
+let CFG=null;
+const base = g => (CFG && Array.isArray(CFG[g])) ? CFG[g].map(String) : DEF[g];
+const lists = g => base(g).concat(A.custom[g].filter(x=>!base(g).includes(x)));
+const localOnly = g => A.custom[g].filter(x=>!base(g).includes(x));
+async function loadCfg(){
+  try{
+    const r=await fetch("config.json?"+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const j=await r.json(); if(j&&typeof j==="object") CFG=j;
+  }catch(e){ CFG=null; }
+  // Einträge, die inzwischen global sind, lokal aufräumen
+  if(CFG) ["stw","obj","fzg","bes"].forEach(g=>{ A.custom[g]=A.custom[g].filter(x=>!base(g).includes(x)); });
+  saveA();
+  if(role==="admin"){ ["stw","obj","bes"].forEach(renderGroup); unitsKey=""; renderDevs(); updCfgInfo(); }
+}
+function updCfgInfo(){
+  const e=$("#cfgInfo"); if(!e) return;
+  const n=["stw","obj","fzg","bes"].reduce((a,g)=>a+localOnly(g).length,0);
+  e.textContent=(CFG?"Gemeinsame Listen aus GitHub geladen. ":"Keine gemeinsame config.json gefunden – nur Einträge dieses Geräts. ")+
+    (n?(n+" Eintrag/Einträge gibt es bisher nur auf diesem Gerät (gestrichelt) – mit dem Button für alle übernehmen."):"Alles ist für alle Geräte gespeichert.");
+}
+const GH_EDIT="https://github.com/Jacobus-Maximus/Alamierung/edit/main/config.json";
+function exportJson(){
+  const o={}; ["stw","obj","fzg","bes"].forEach(g=>o[g]=lists(g));
+  return JSON.stringify(o,null,2)+"\n";
+}
+async function copyExport(){
+  const t=$("#exportTxt").value;
+  try{ await navigator.clipboard.writeText(t); toast("config.json kopiert."); }
+  catch(e){ $("#exportTxt").select(); try{ document.execCommand("copy"); toast("config.json kopiert."); }catch(_){ toast("Bitte den Text markieren und kopieren."); } }
+}
+$("#btnExport").onclick=()=>{ $("#exportTxt").value=exportJson(); $("#exportBox").style.display="block"; copyExport(); };
+$("#btnExportCopy").onclick=copyExport;
+$("#btnExportGh").onclick=()=>window.open(GH_EDIT,"_blank","noopener");
 const EMPTY={stw:"Noch keine Stichworte – unten eigenes hinzufügen.",
   fzg:"Noch keine Fahrzeuge – unten hinzufügen, oder Zuschauer legen beim Anmelden eins an.",
   obj:"Noch keine Objekte – unten hinzufügen.",bes:"Noch keine Besonderheiten – unten hinzufügen."};
@@ -515,7 +563,7 @@ function renderGroup(g){
   const box=$("#"+g); box.innerHTML="";
   if(!lists(g).length){ box.appendChild(el("div","empty",EMPTY[g])); return; }
   for(const t of lists(g)){
-    const own=!DEF[g].includes(t);
+    const own=!base(g).includes(t);
     const c=el("div","chip"+(sel[g].has(t)?" on":"")+(own?" own":""));
     c.tabIndex=0; c.setAttribute("role","button"); c.setAttribute("aria-pressed",sel[g].has(t));
     c.appendChild(el("span",null,t));
@@ -668,10 +716,11 @@ function renderDevs(){
     row.appendChild(el("span","crew"+(crew.length?"":" none"),crew.length?crew.map(d=>d.name).join(", "):"keine Besatzung angemeldet"));
     const vs=r.vstat[f];
     row.appendChild(el("span","badge"+(vs?(" s"+vs.st):""),vs?("Status "+vs.st+" · "+hm(vs.ts)):"kein Status"));
-    if(lists("fzg").includes(f)){
+    if(localOnly("fzg").includes(f)){
+      row.style.borderStyle="dashed";
       const x=el("button","del","✕"); x.title="Fahrzeug löschen"; x.setAttribute("aria-label",f+" löschen");
       x.onclick=e=>{ e.stopPropagation(); if(!confirm("Fahrzeug „"+f+"“ dauerhaft aus der Liste löschen?"))return;
-        A.custom.fzg=A.custom.fzg.filter(v=>v!==f); sel.fzg.delete(f); saveA(); renderDevs(); cfgSoon(); };
+        A.custom.fzg=A.custom.fzg.filter(v=>v!==f); sel.fzg.delete(f); saveA(); renderDevs(); cfgSoon(); updCfgInfo(); };
       row.appendChild(x);
     }
     if(crew.length){
@@ -785,7 +834,8 @@ function adminStart(){
   showOnly("#ctrl");
   $("#admRoom").textContent=room;
   ["stw","obj","fzg","bes"].forEach(renderGroup);
-  setSig(sig); nrNext(); updInfo(); renderDevs(); renderLog();
+  setSig(sig); nrNext(); updInfo(); renderDevs(); renderLog(); updCfgInfo();
+  loadCfg();
   adminConnect();
   ping();
 }
@@ -813,14 +863,15 @@ async function viewerSetup(){
   try{
     const r=await fetch(NTFY+topic()+"/json?poll=1&since=12h");
     const txt=await r.text();
-    let list=[]; const extra=[];
+    if(!CFG) await loadCfg();
+    let list=base("fzg").slice(); const extra=[];
     txt.split("\n").forEach(line=>{ try{ const m=JSON.parse(line); const p=JSON.parse(m.message);
-      if((p.t==="ping"||p.t==="cfg")&&Array.isArray(p.fzg)) list=p.fzg.slice();
+      if((p.t==="ping"||p.t==="cfg")&&Array.isArray(p.fzg)) extra.push(...p.fzg.map(String));
       if(p.t==="hello"&&p.fzg) extra.push(String(p.fzg)); }catch(e){} });
     extra.forEach(f=>{ if(!list.includes(f)) list.push(f); });
     fillFzg(list);
     $("#vFzgHint").textContent=list.length?"Fahrzeug auswählen oder neues anlegen.":"Noch keine Fahrzeuge angelegt – trag dein Fahrzeug ein.";
-  }catch(e){ fillFzg([]); $("#vFzgHint").textContent="Fahrzeugliste konnte nicht geladen werden – trag dein Fahrzeug ein."; }
+  }catch(e){ fillFzg(base("fzg")); $("#vFzgHint").textContent="Fahrzeugliste konnte nicht geladen werden – trag dein Fahrzeug ein."; }
 }
 function fillFzg(list){
   const s=$("#vFzg");
@@ -951,6 +1002,8 @@ document.addEventListener("visibilitychange",()=>{
   if(role==="viewer"){ viewerConnect(); keepAwake(); }
   if(role==="admin"){ adminConnect(); }
 });
+/* Gemeinsame Listen laden (config.json) */
+loadCfg();
 </script>
 </body>
 </html>

@@ -25,3 +25,10 @@ Wer den Raum-Code kennt, kann mitlesen – also keine echten Patientendaten eint
 ## Anpassen
 
 Standardlisten stehen im `DEF`-Block am Anfang des `<script>` in `index.html`.
+
+## Gemeinsame Listen (config.json)
+
+Stichworte, Objekte, Fahrzeuge und Besonderheiten für **alle Geräte** stehen in `config.json`.
+Neu auf der Seite angelegte Einträge gelten zuerst nur auf dem Gerät (gestrichelter Rand).
+Über „Listen für alle Geräte übernehmen“ (Admin-Ansicht) wird die komplette config.json kopiert –
+dann auf GitHub `config.json` bearbeiten, Inhalt ersetzen, „Commit changes“. Nach 1–2 Minuten haben alle Geräte die Listen.
