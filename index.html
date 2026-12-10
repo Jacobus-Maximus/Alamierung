@@ -62,6 +62,12 @@ button:disabled{opacity:.5}
 .veh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;flex-wrap:wrap}
 .veh .vn{font-weight:800;min-width:110px}
 .veh .crew{flex:1;min-width:120px;color:var(--txt)}
+.veh{cursor:pointer;user-select:none}
+.veh .chk{width:26px;height:26px;border-radius:7px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.veh.on{border-color:var(--acc);background:#11233d}
+.veh.on .chk{background:var(--acc);border-color:var(--acc);color:#fff}
+.veh .del{background:none;padding:4px 8px;color:var(--mut);font-size:14px;margin-left:auto}
+.veh .crew.none{color:var(--mut);font-style:italic}
 .veh .seen{font-size:12px;color:var(--mut);width:100%}
 .badge{display:inline-block;padding:4px 10px;border-radius:8px;font-weight:800;font-size:14px;background:#2d3744;color:#fff;white-space:nowrap}
 .s1,.s2{background:#1f6f33}.s3{background:#b36b00}.s4{background:#b3140f}.s7{background:#7a2fb3}.s8{background:#1f5fb3}
@@ -187,7 +193,9 @@ button:disabled{opacity:.5}
       <h2 style="margin:0">Fahrzeuge &amp; Besatzungen</h2>
       <button id="btnPing" class="small">Aktualisieren</button>
     </div>
+    <div class="hint" style="margin:-4px 0 10px">Fahrzeug antippen = wird mit alarmiert.</div>
     <div id="devs"></div>
+    <div class="add"><input id="fzgNew" placeholder="Neues Fahrzeug / Kennung"><button data-add="fzg">+ Hinzufügen</button></div>
   </section>
 
   <section>
@@ -202,12 +210,6 @@ button:disabled{opacity:.5}
     <div class="sub">Einsatzort / Objekt</div>
     <div class="chips" id="obj"></div>
     <div class="add"><input id="objNew" placeholder="Eigenes Objekt"><button data-add="obj">+ Hinzufügen</button></div>
-  </section>
-
-  <section>
-    <h2>Rettungsmittel</h2>
-    <div class="chips" id="fzg"></div>
-    <div class="add"><input id="fzgNew" placeholder="Eigenes Fahrzeug / Kennung"><button data-add="fzg">+ Hinzufügen</button></div>
     <div class="sub">Anfahrt</div>
     <div class="seg" id="sig">
       <button class="mit" data-v="mit">Mit Sondersignal</button>
@@ -487,6 +489,7 @@ const EMPTY={stw:"Noch keine Stichworte – unten eigenes hinzufügen.",
   fzg:"Noch keine Fahrzeuge – unten hinzufügen, oder Zuschauer legen beim Anmelden eins an.",
   obj:"Noch keine Objekte – unten hinzufügen.",bes:"Noch keine Besonderheiten – unten hinzufügen."};
 function renderGroup(g){
+  if(g==="fzg"){ renderDevs(); return; }
   const box=$("#"+g); box.innerHTML="";
   if(!lists(g).length){ box.appendChild(el("div","empty",EMPTY[g])); return; }
   for(const t of lists(g)){
@@ -516,7 +519,7 @@ document.querySelectorAll("[data-add]").forEach(b=>{
     const v=inp.value.trim().replace(/\s+/g," ").slice(0,60); if(!v)return;
     if(!lists(g).includes(v)){ A.custom[g].push(v); saveA(); if(g==="fzg") pingSoon(); }
     if(g==="obj") sel.obj.clear();
-    sel[g].add(v); inp.value=""; renderGroup(g); updInfo();
+    if(g!=="fzg") sel[g].add(v); inp.value=""; renderGroup(g); updInfo();
   };
   b.onclick=go;
   inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); go(); } };
@@ -552,7 +555,7 @@ $("#btnPrev").onclick=()=>showAlarm(collect(),true);
 $("#btnSend").onclick=async()=>{
   const d=collect();
   if(!d.stw.length){ note("Bitte zuerst ein Einsatzstichwort wählen."); return; }
-  if(!d.fzg.length){ note("Bitte mindestens ein Rettungsmittel auswählen – nur diese werden alarmiert."); return; }
+  if(!d.fzg.length){ note("Bitte oben mindestens ein Fahrzeug antippen – nur diese werden alarmiert."); return; }
   const eid=rid(8);
   const msg={t:"alarm",eid,d};
   if(new TextEncoder().encode(JSON.stringify(msg)).length>3800){ note("Zu viel Text – bitte Meldebild kürzen."); return; }
@@ -605,7 +608,7 @@ function onAdminMsg(p,m){
     if(!p.cid) return;
     const f=String(p.fzg||"").trim().slice(0,60);
     r.devs[p.cid]={name:String(p.name||"?").slice(0,40),fzg:f||"?",seen:ts};
-    if(f && !lists("fzg").includes(f)){ A.custom.fzg.push(f); renderGroup("fzg"); cfgSoon(); }
+    if(f && !lists("fzg").includes(f)){ A.custom.fzg.push(f); renderDevs(); cfgSoon(); }
   };
   if(p.t==="hello"){ who(); }
   else if(p.t==="bye"){ delete r.devs[p.cid]; }
@@ -628,16 +631,31 @@ function renderDevs(){
   const r=R(), box=$("#devs"); box.innerHTML="";
   const by={};
   Object.values(r.devs).forEach(d=>{ (by[d.fzg]=by[d.fzg]||[]).push(d); });
-  const names=Object.keys(by).sort((a,b)=>a.localeCompare(b,"de"));
-  if(!names.length){ box.appendChild(el("div","empty","Noch keine Zuschauer angemeldet. „Aktualisieren“ fragt alle offenen Geräte ab.")); return; }
+  const names=[...new Set(lists("fzg").concat(Object.keys(by)))].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
+  if(!names.length){ box.appendChild(el("div","empty","Noch keine Fahrzeuge – unten hinzufügen, oder Zuschauer legen beim Anmelden eins an.")); return; }
   names.forEach(f=>{
-    const row=el("div","veh");
+    const on=sel.fzg.has(f);
+    const row=el("div","veh"+(on?" on":""));
+    row.tabIndex=0; row.setAttribute("role","checkbox"); row.setAttribute("aria-checked",on);
+    row.appendChild(el("span","chk",on?"✓":""));
     row.appendChild(el("span","vn",f));
-    row.appendChild(el("span","crew",by[f].map(d=>d.name).join(", ")));
+    const crew=by[f]||[];
+    row.appendChild(el("span","crew"+(crew.length?"":" none"),crew.length?crew.map(d=>d.name).join(", "):"keine Besatzung angemeldet"));
     const vs=r.vstat[f];
     row.appendChild(el("span","badge"+(vs?(" s"+vs.st):""),vs?("Status "+vs.st+" · "+hm(vs.ts)):"kein Status"));
-    const last=Math.max(...by[f].map(d=>d.seen));
-    row.appendChild(el("span","seen","zuletzt gemeldet "+hm(last)+(vs?(" · "+fmsLabel(vs.st)+" ("+vs.by+")"):"")));
+    if(lists("fzg").includes(f)){
+      const x=el("button","del","✕"); x.title="Fahrzeug löschen"; x.setAttribute("aria-label",f+" löschen");
+      x.onclick=e=>{ e.stopPropagation(); if(!confirm("Fahrzeug „"+f+"“ dauerhaft aus der Liste löschen?"))return;
+        A.custom.fzg=A.custom.fzg.filter(v=>v!==f); sel.fzg.delete(f); saveA(); renderDevs(); cfgSoon(); };
+      row.appendChild(x);
+    }
+    if(crew.length){
+      const last=Math.max(...crew.map(d=>d.seen));
+      row.appendChild(el("span","seen","zuletzt gemeldet "+hm(last)+(vs?(" · "+fmsLabel(vs.st)+" ("+vs.by+")"):"")));
+    }
+    const toggle=()=>{ if(sel.fzg.has(f)) sel.fzg.delete(f); else sel.fzg.add(f); renderDevs(); };
+    row.onclick=toggle;
+    row.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } };
     box.appendChild(row);
   });
 }
